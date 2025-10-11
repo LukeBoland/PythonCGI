@@ -27,9 +27,9 @@
     right: 0;
     padding: 20px;
     border: 1px solid red;
-    display: flex;
+/*    display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: center;*/
 
 }
 .enabled {
@@ -50,6 +50,16 @@ ul :first-child {
     color: blue;
     text-decoration: underline;
 }
+#saveBtn {
+    margin-top: 10px;
+    padding: 10px 20px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    float: right
+}
 .enabled span, .disabled span {
     cursor: pointer;
     color: darkblue;
@@ -67,7 +77,11 @@ ul :first-child {
     font-weight: bold;
     color: #333;
     text-align: center;
-
+      position: absolute;
+  top: 50%; 
+  left: 50%; 
+  transform: translate(-50%, -50%);
+}
     </style>
     <script>
 $(document).ready(function() {
@@ -103,6 +117,40 @@ function DisableFile(filename) {
         }
     });
 }
+function EditFile(filename) {
+    $.ajax({
+        url: "cgi-bin/getfile.py",
+        type: "GET",
+        data: { filename: filename },
+        success: function(data) {
+            $(".main").empty();
+            $(".main").html("<div><h3>Editing: " + filename + "</h3></div><div id='editor' style='width: 100%; height: calc(100% - 100px); border: 1px solid black;'></div><button id='saveBtn'>Save</button>");
+            var editor = ace.edit("editor");
+            editor.setTheme("ace/theme/monokai");
+            editor.session.setMode("ace/mode/python");
+            editor.setValue(data, -1); // -1 moves cursor to start
+            console.log("Loaded file content for editing:", data);
+            $("#saveBtn").on("click", function() {
+                var updatedContent = editor.getValue();
+                $.ajax({
+                    url: "cgi-bin/savefile.py",
+                    type: "POST",
+                    data: { filename: filename, action: "save", content: updatedContent },
+                    success: function() {
+                        alert("File saved successfully.");
+                    },
+                    error: function() {
+                        alert("Error saving file.");
+                    }
+                });
+            });
+        },
+        error: function() {
+            alert("Error loading file content.");
+        }
+    });
+}
+
 function LoadFileList() {
     $.ajax({
         url: "cgi-bin/getfiles.py",
@@ -113,9 +161,9 @@ function LoadFileList() {
             ul.append($("<li id='refresh'>Refresh list</li>"));
             data.forEach(function(file) {
                 if(file.executable) {
-                    ul.append($("<li class='enabled'>" + file.name + " <span onclick='DisableFile(\"" + file.name + "\")'>Disable</span></li>"));
+                    ul.append($("<li class='enabled'><span onclick='EditFile(\"" + file.name + "\")'>" + file.name + "</span> - <span onclick='DisableFile(\"" + file.name + "\")'>Disable</span></li>"));
                 } else {
-                    ul.append($("<li class='disabled'>" + file.name + " <span onclick='EnableFile(\"" + file.name + "\")'>Enable</span></li>"));
+                    ul.append($("<li class='disabled'><span onclick='EditFile(\"" + file.name + "\")'>" + file.name + "</span> - <span onclick='EnableFile(\"" + file.name + "\")'>Enable</span></li>"));
                 }
             });
             $(".left-col").html(ul);
