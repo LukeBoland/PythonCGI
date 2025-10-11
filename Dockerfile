@@ -20,11 +20,14 @@ RUN     apt-get update && \
 COPY files/runserver.sh /usr/share/misc/runserver.sh
 COPY files/index.html /var/www/html/index.html
 COPY files/index.py /var/www/html/cgi-bin/index.py
+COPY files/index.py /var/www/html/cgi-bin/userscripts/index.py
 COPY files/server.py /usr/lib/python3.11/http/server.py
+COPY files/getfiles.py /var/www/html/cgi-bin/getfiles.py
 
 # 4) CHMOD the scripts to be executable
 RUN chmod +x /usr/share/misc/runserver.sh && \
-    chmod +x /var/www/html/cgi-bin/index.py
+    chmod +x /var/www/html/cgi-bin/index.py && \
+    chmod +x /var/www/html/cgi-bin/getfiles.py
 
 # 5) Expose necessary ports and set the default command
 EXPOSE 8000/tcp
