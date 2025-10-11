@@ -27,6 +27,7 @@ COPY files/Editor/getfiles.py /var/www/html/cgi-bin/getfiles.py
 COPY files/Editor/setfile.py /var/www/html/cgi-bin/setfile.py
 COPY files/Editor/getfile.py /var/www/html/cgi-bin/getfile.py
 COPY files/Editor/savefile.py /var/www/html/cgi-bin/savefile.py
+COPY files/Editor/newfile.py /var/www/html/cgi-bin/newfile.py
 
 # 4) CHMOD the scripts to be executable
 RUN chmod +x /usr/share/misc/runserver.sh && \
@@ -34,7 +35,8 @@ RUN chmod +x /usr/share/misc/runserver.sh && \
     chmod +x /var/www/html/cgi-bin/getfiles.py && \
     chmod +x /var/www/html/cgi-bin/setfile.py && \
     chmod +x /var/www/html/cgi-bin/getfile.py && \
-    chmod +x /var/www/html/cgi-bin/savefile.py
+    chmod +x /var/www/html/cgi-bin/savefile.py && \
+    chmod +x /var/www/html/cgi-bin/newfile.py
 
 # 5) Expose necessary ports and set the default command
 EXPOSE 8000/tcp
