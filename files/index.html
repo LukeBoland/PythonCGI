@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>Welcome to PythonCGI</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
 .left-col {
     position: absolute;
@@ -13,12 +14,13 @@
     width: 200px;
     background: #f0f0f0;
     padding: 20px;
-    border: 1px solid red;
+    border: 1px solid blue;
     display: inline-block;
+    overflow-y: scroll;
 }
 .main {
     position: absolute;
-    left: 220px;
+    left: 240px;
     top: 0;
     bottom: 0;
     right: 0;
@@ -26,7 +28,90 @@
     border: 1px solid red;
     display: inline-block;
 }
-    </style>
+.enabled {
+    color: green;
+}
+.disabled {
+    color: red;
+}
+ul {
+    list-style-type: none;
+    padding: 0;
+}
+ul :first-child {
+    margin-bottom: 5px;
+}
+#refresh {
+    cursor: pointer;
+    color: blue;
+    text-decoration: underline;
+}
+.enabled span, .disabled span {
+    cursor: pointer;
+    color: darkblue;
+    text-decoration: underline;
+}
+</style>
+<script>
+$(document).ready(function() {
+    LoadPage();
+    console.log("Document is ready!");
+});
+function LoadPage() {
+    LoadFileList();
+}
+function EnableFile(filename) {
+    $.ajax({
+        url: "cgi-bin/setfile.py",
+        type: "POST",
+        data: { filename: filename, action: "enable" },
+        success: function() {
+            LoadFileList();
+        },
+        error: function() {
+            alert("Error enabling file.");
+        }
+    });
+}
+function DisableFile(filename) {
+    $.ajax({
+        url: "cgi-bin/setfile.py",
+        type: "POST",
+        data: { filename: filename, action: "disable" },
+        success: function() {
+            LoadFileList();
+        },
+        error: function() {
+            alert("Error disabling file.");
+        }
+    });
+}
+function LoadFileList() {
+    $.ajax({
+        url: "cgi-bin/getfiles.py",
+        type: "GET",
+        success: function(data) {
+            $(".left-col").empty();
+            var ul = $("<ul></ul>");
+            ul.append($("<li id='refresh'>Refresh list</li>"));
+            data.forEach(function(file) {
+                if(file.executable) {
+                    ul.append($("<li class='enabled'>" + file.name + " <span onclick='DisableFile(\"" + file.name + "\")'>Disable</span></li>"));
+                } else {
+                    ul.append($("<li class='disabled'>" + file.name + " <span onclick='EnableFile(\"" + file.name + "\")'>Enable</span></li>"));
+                }
+            });
+            $(".left-col").html(ul);
+            $("#refresh").on("click", function() {
+                LoadFileList();
+            });
+        },
+        error: function() {
+            $(".left-col").html("<p>Error loading file list.</p>");
+        }
+    });
+}
+    </script>
 </head>
 <body>
     

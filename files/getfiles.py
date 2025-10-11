@@ -11,6 +11,7 @@ cgitb.enable()  # Enable debugging
 files_dir = os.path.join(os.path.dirname(__file__), 'userscripts')
 files = [f for f in os.listdir(files_dir) if os.path.isfile(os.path.join(files_dir, f))]
 filtered_files = [f for f in files if f.endswith('.py')]
+filtered_files.sort()
 filedata = []
 for f in filtered_files:
     file_path = os.path.join(files_dir, f)
