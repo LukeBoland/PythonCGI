@@ -12,18 +12,19 @@ RUN     apt-get update && \
                 curl \
                 bash \
                 pip \
+                cron \
                 wget && \
         mkdir -p /var/www/html/cgi-bin/userscripts && \
         pip install legacy-cgi --root-user-action=ignore --break-system-packages
 
 # 3) Copy necessary files into the image
 COPY files/runserver.sh /usr/share/misc/runserver.sh
-COPY files/index.html /var/www/html/index.html
+COPY files/Editor/index.html /var/www/html/index.html
 COPY files/index.py /var/www/html/cgi-bin/index.py
 COPY files/index.py /var/www/html/cgi-bin/userscripts/index.py
 COPY files/server.py /usr/lib/python3.11/http/server.py
-COPY files/getfiles.py /var/www/html/cgi-bin/getfiles.py
-COPY files/setfile.py /var/www/html/cgi-bin/setfile.py
+COPY files/Editor/getfiles.py /var/www/html/cgi-bin/getfiles.py
+COPY files/Editor/setfile.py /var/www/html/cgi-bin/setfile.py
 
 # 4) CHMOD the scripts to be executable
 RUN chmod +x /usr/share/misc/runserver.sh && \

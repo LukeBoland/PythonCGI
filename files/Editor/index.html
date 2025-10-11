@@ -5,6 +5,7 @@
     <title>Welcome to PythonCGI</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.43.3/ace.min.js" integrity="sha512-BHJlu9vUXVrcxhRwbBdNv3uTsbscp8pp3LJ5z/sw9nBJUegkNlkcZnvODRgynJWhXMCsVUGZlFuzTrr5I2X3sQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
 .left-col {
     position: absolute;
@@ -26,7 +27,10 @@
     right: 0;
     padding: 20px;
     border: 1px solid red;
-    display: inline-block;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
 }
 .enabled {
     color: green;
@@ -51,8 +55,21 @@ ul :first-child {
     color: darkblue;
     text-decoration: underline;
 }
-</style>
-<script>
+.select {
+    border: 1px solid black;
+    padding: 10px;
+    margin-bottom: 10px;
+    background-color: #e0e0e0;
+    width: fit-content;
+    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+    text-align: center;
+
+    </style>
+    <script>
 $(document).ready(function() {
     LoadPage();
     console.log("Document is ready!");
@@ -119,7 +136,7 @@ function LoadFileList() {
 LEFT
     </div>
     <div class="main">
-Main
+        <div class="select"><h1>Select a file</h1></div>
     </div>
     
 
