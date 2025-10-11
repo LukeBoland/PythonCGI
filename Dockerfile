@@ -1,0 +1,34 @@
+# Dockerfile created by Luke Boland
+# Date: 2025-10-05
+# Description: A lightweight Docker image to run CGI Python Scripts using legacy-cgi.
+
+# 1) Start with a lightweight uv image based on Debian Bookworm slim
+FROM ghcr.io/astral-sh/uv:bookworm-slim
+
+# 2) Install necessary packages and set permissions
+RUN     apt-get update && \
+        apt-get install -y --no-install-recommends \
+                nano \
+                curl \
+                bash \
+                pip \
+                wget && \
+        mkdir -p /var/www/html/cgi-bin/userscripts && \
+        pip install legacy-cgi --root-user-action=ignore --break-system-packages
+
+# 3) Copy necessary files into the image
+COPY runserver.sh /usr/share/misc/runserver.sh
+COPY index.html /var/www/html/index.html
+COPY index.py /var/www/html/cgi-bin/index.py
+COPY server.py /usr/lib/python3.11/http/server.py
+
+# 4) CHMOD the scripts to be executable
+RUN chmod +x /usr/share/misc/runserver.sh && \
+    chmod +x /var/www/html/cgi-bin/index.py
+
+# 5) Expose necessary ports and set the default command
+EXPOSE 8000/tcp
+EXPOSE 8000/udp
+VOLUME /var/www/html
+
+CMD ["/bin/bash", "-c", "/usr/share/misc/runserver.sh"]
