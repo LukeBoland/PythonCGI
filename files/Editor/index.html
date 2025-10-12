@@ -171,16 +171,42 @@ function EditFile(filename) {
     });
 }
 function NewFile(filename) {
-    $.ajax({
-        url: "cgi-bin/newfile.py",
-        type: "POST",
-        data: { filename: filename, action: "new" },
-        success: function() {
-            LoadFileList();
-            EditFile(filename);
+        $.ajax({
+        url: "cgi-bin/getfile.py",
+        type: "GET",
+        data: { filename: filename },
+        success: function(data) {
+            if (data == "Content-Type: text/html\n\n404 Not Found\n") {
+                $.ajax({
+                    url: "cgi-bin/newfile.py",
+                    type: "POST",
+                    data: { filename: filename, action: "new" },
+                    success: function() {
+                        LoadFileList();
+                        EditFile(filename);
+                    },
+                    error: function() {
+                        alert("Error creating new file.");
+                    }
+                });
+            }
+            else {
+                alert("File already exists.");
+            }
         },
         error: function() {
-            alert("Error creating new file.");
+            $.ajax({
+                url: "cgi-bin/newfile.py",
+                type: "POST",
+                data: { filename: filename, action: "new" },
+                success: function() {
+                    LoadFileList();
+                    EditFile(filename);
+                },
+                error: function() {
+                    alert("Error creating new file.");
+                }
+            });
         }
     });
 }
@@ -225,12 +251,10 @@ function LoadFileList() {
 <body>
     
     <div class="left-col">
-LEFT
+        Loading file list...
     </div>
     <div class="main">
         <div class="select"><h1>Select a file</h1></div>
     </div>
-    
-
 </body>
 </html>

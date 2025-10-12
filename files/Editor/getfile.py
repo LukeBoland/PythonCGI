@@ -16,5 +16,6 @@ if filename and os.path.isfile(file_path) and filename.endswith('.py'):
     print("Content-Type: text/plain\n")
     print(content)
 else:
-    print("Content-Type: text/plain\n")
-    print("File does not exist.")
+    print("Status: 404 Not Found\n")
+    print("Content-Type: text/html\n")
+    print("404 Not Found")
