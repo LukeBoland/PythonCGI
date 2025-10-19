@@ -25,6 +25,10 @@
     bottom: 0;
     right: 0;
     padding: 20px;
+    background-color: #2F3129;
+}
+.main div h3 {
+    color: white;
 }
 .enabled {
     color: green;
@@ -81,6 +85,16 @@ ul :first-child {
     top: 50%; 
     left: 50%; 
     transform: translate(-50%, -50%);
+}
+.script_link {
+    color: white;
+}
+.script_link a {
+    color: #ADD8E6;
+    text-decoration: none;
+}
+.script_link a:hover {
+    text-decoration: underline;
 }
     </style>
     <script>
@@ -144,7 +158,7 @@ function EditFile(filename) {
         data: { filename: filename },
         success: function(data) {
             $(".main").empty();
-            $(".main").html("<div><h3>Editing: " + filename + "</h3></div><div id='editor' style='width: 100%; height: calc(100% - 100px); border: 1px solid black;'></div><button id='saveBtn'>Save</button>");
+            $(".main").html("<div><h3>Editing: " + filename + "</h3></div><div id='editor' style='width: 100%; height: calc(100% - 100px); border: 1px solid black;'></div><span class='script_link'>Script URL: <a href='" + window.location.href + "cgi-bin/userscripts/" + filename + "'>" + window.location.href + "cgi-bin/userscripts/" + filename + "</a></span><button id='saveBtn'>Save</button>");
             var editor = ace.edit("editor");
             editor.setTheme("ace/theme/monokai");
             editor.session.setMode("ace/mode/python");
