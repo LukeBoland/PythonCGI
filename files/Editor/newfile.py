@@ -12,7 +12,7 @@ filename = form.getvalue("filename")
 
 if filename:
     try:
-        files_dir = os.path.join(os.path.dirname(__file__), 'userscripts')
+        files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
         file_path = os.path.join(files_dir, filename)
         with open(file_path, 'w') as f:
             f.write("#!/usr/bin/env -S uv run --script\n\n")

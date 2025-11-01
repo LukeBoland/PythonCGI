@@ -5,212 +5,156 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Cron Editor - PythonCGI</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.43.3/ace.min.js" integrity="sha512-BHJlu9vUXVrcxhRwbBdNv3uTsbscp8pp3LJ5z/sw9nBJUegkNlkcZnvODRgynJWhXMCsVUGZlFuzTrr5I2X3sQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script>
+        $(document).ready(function() {
+            $( "input[type=checkbox]" ).on( "click", checkBasic );
+            // Get initial data
+            // Cron Jobs
+            $.ajax({
+                url: 'cgi-bin/getcron.py',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    console.log('Cron jobs data:', data);
+                    if (data && data.length > 0) {
+                        $('.no-jobs').remove();
+                        data.forEach(function(job) {
+                            const row = `<tr>
+                                <td>${job.enabled ? 'Yes' : 'No'}</td>
+                                <td>${job.schedule}</td>
+                                <td>${job.command}</td>
+                                <td>${job.comment}</td>
+                                <td><button class="btn primary">Edit</button> <button class="btn primary">Delete</button></td>
+                            </tr>`;
+                            $('#jobs').append(row);
+                        });
+                    }
+                },
+                error: function(err) {
+                    console.error('Error fetching cron jobs:', err);
+                }
+            });
+            // Scripts for cron jobs
+            $.ajax({
+                url: 'cgi-bin/getfiles.py',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    console.log('Scripts data:', data);
+                    if (data && data.length > 0) {
+                        data.forEach(function(script) {
+                            if(script.executable) {
+                                script.path = 'cgi-bin/scripts/' + script.name;
+                                const option = `<option value="${script.path}">${script.name.replace(/\.py$/, '')}</option>`;
+                                $('#script').append(option);
+                            }
+                        });
+                    }
+                },
+                error: function(err) {
+                    console.error('Error fetching scripts:', err);
+                }
+            });
+            console.log("Ready");
+        });
+        function checkBasic() {
+            if ( $(this).is( ":checked" ) ) {
+                // Show custom fields
+                $(".custom").css("display", "table-cell");
+                $(".basic").hide();
+            } else {
+                // Hide custom fields
+                $(".custom").hide();
+                $(".basic").css("display", "table-cell");
+            }
+        }
+
+
+    </script>
+
     <style>
-        body { font-family: Arial, Helvetica, sans-serif; margin:0; }
-        .container { display:flex; height:100vh; }
-        .left { width:300px; background:#f7f7f7; padding:16px; box-sizing:border-box; overflow:auto; }
-        .main { flex:1; padding:16px; box-sizing:border-box; }
-        #editor{ width:100%; height:60vh; border:1px solid #ccc; }
-        .btn { padding:8px 12px; margin:6px; border-radius:4px; border:none; cursor:pointer }
-        .primary { background:#1976d2; color:white }
-        .danger { background:#d32f2f; color:white }
-        .muted { background:#eee }
-        .status { margin-top:8px }
-        .valid { color:green }
-        .invalid { color:red }
-        label { display:block; margin-top:8px }
-        textarea { width:100%; height:120px; }
-        .file-list { margin-top:8px }
-        .file-list li { margin:6px 0; cursor:pointer; color:#0b63ce }
+        table {
+            margin-left:auto;
+            margin-right: auto;
+        }
+        th, td {
+            padding: 8px;
+        }
+        th {
+            background-color: #f2f2f2;
+            text-align: left;
+        }
+        .btn.primary {
+            background-color: #4CAF50;
+            color: white;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .custom {
+            display: none;
+        }
     </style>
 </head>
 <body>
-    <!-- <div class="container">
-        <div class="left">
-            <h2>Cron Jobs</h2>
-            <p>Load or create cron files stored in `userscripts`.</p>
-            <label for="fileSelect">Existing files</label>
-            <ul id="fileList" class="file-list">Loading...</ul>
-            <label for="newFilename">New filename</label>
-            <input id="newFilename" type="text" placeholder="mycron.job.py" style="width:100%" />
-            <button id="newFileBtn" class="btn primary">New file</button>
-            <hr />
-            <label>Import / Export</label>
-            <input id="importFile" type="file" />
-            <button id="exportBtn" class="btn muted">Export current</button>
-        </div> -->
-        <div class="main">
-            <h1 id="title">Cron Editor</h1>
-            <div>
-                <label for="editor">Cron file content</label>
-                <div id="editor"># Example cron-like python script<br />
-                    # Each non-empty non-comment line should be a crontab-like schedule followed by command, e.g.:<br />
-                    # */5 * * * * /usr/bin/python3 /path/to/script.py
-                </div>
-            </div>
-            <div style="margin-top:10px">
-                <button id="validateBtn" class="btn">Validate</button>
-                <button id="saveBtn" class="btn primary">Save</button>
-                <button id="loadBtn" class="btn muted">Reload</button>
-                <button id="previewBtn" class="btn">Preview parsed</button>
-            </div>
-            <div class="status" id="status"></div>
-            <h3>Parsed lines</h3>
-            <pre id="parsed" style="background:#fafafa;padding:8px;border:1px solid #eee;min-height:80px"></pre>
-        </div>
-    </div>
-
-    <script>
-    // sanitize filename similar to index.html
-    var illegalRe = /[\/\?<>\\:\*\|\"]/g;
-    var controlRe = /[\x00-\x1f\x80-\x9f]/g;
-    var reservedRe = /^\.+$/;
-    var windowsReservedRe = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
-    var windowsTrailingRe = /[\. ]+$/;
-    function sanitize(input) {
-        var replacement = '_';
-        if (typeof input !== 'string') return '';
-        var sanitized = input.replace(illegalRe, replacement).replace(controlRe, replacement).replace(reservedRe, replacement).replace(windowsReservedRe, replacement).replace(windowsTrailingRe, replacement);
-        return sanitized.slice(0,255);
-    }
-
-    // Cron line parser (basic) and validator
-    function parseCronLine(line) {
-        // Remove leading/trailing whitespace
-        var trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#')) return null; // ignore empty and comment lines
-        // crontab fields may include @reboot, @daily, etc. We'll treat those as a single-token schedule
-        if (trimmed.startsWith('@')) {
-            var parts = trimmed.split(/\s+/);
-            if (parts.length < 2) return { valid:false, reason:'@schedule without command' };
-            return { valid:true, schedule:parts[0], command: parts.slice(1).join(' ')};
-        }
-        var parts = trimmed.split(/\s+/);
-        if (parts.length < 6) return { valid:false, reason:'Not enough fields (need 5 schedule fields + command)' };
-        var schedule = parts.slice(0,5).join(' ');
-        var command = parts.slice(5).join(' ');
-        // validate each of the five fields roughly
-        var fields = parts.slice(0,5);
-        for (var i=0;i<fields.length;i++){
-            if (!validateCronField(fields[i], i)) return { valid:false, reason:'Invalid field: '+fields[i] };
-        }
-        return { valid:true, schedule:schedule, command:command };
-    }
-
-    function validateCronField(field, index){
-        // index: 0=min,1=hour,2=day,3=month,4=weekday
-        // Accept numbers, ranges, lists, step (/), * and names for month/weekday
-        if (!field) return false;
-        var nameLists = [null,null,null,['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],['sun','mon','tue','wed','thu','fri','sat']];
-        var patterns = /^([*]|(\d+))(?:-\d+)?(?:\/\d+)?(?:,(?:[*]|\d+(?:-\d+)?(?:\/\d+)?))*$/i;
-        // allow names in month/weekday
-        if ((index===3 || index===4) && /[a-z]/i.test(field)) {
-            // replace month/day names with numbers for quick check
-            var names = nameLists[index];
-            var tokenized = field.toLowerCase().split(',');
-            for (var t of tokenized){
-                t = t.trim();
-                // allow ranges like jan-mar
-                var m = t.match(/^([a-z]{3,})(?:-([a-z]{3,}))?(?:\/(\d+))?$/i);
-                if (!m) {
-                    // fall back to numeric validation
-                    if (!patterns.test(t)) return false;
-                }
-            }
-            return true;
-        }
-        return patterns.test(field);
-    }
-
-    // Ace editor init
-    var aceEditor;
-    $(function(){
-        aceEditor = ace.edit('editor');
-        aceEditor.setTheme('ace/theme/textmate');
-        aceEditor.session.setMode('ace/mode/plain_text');
-        aceEditor.setOptions({fontSize: '12pt'});
-        loadFileList();
-    });
-
-    function loadFileList(){
-        $.ajax({url: 'cgi-bin/getfiles.py', type: 'GET', success: function(data){
-            $('#fileList').empty();
-            if (!Array.isArray(data)) {
-                $('#fileList').text('Unable to list files');
-                return;
-            }
-            data.forEach(function(f){
-                var li = $('<li></li>').text(f.name).on('click', function(){ loadFile(f.name); });
-                $('#fileList').append(li);
-            });
-        }, error: function(){ $('#fileList').text('Error loading files'); }});
-    }
-
-    var currentFilename = null;
-    function loadFile(filename){
-        currentFilename = filename;
-        $('#title').text('Editing: '+filename);
-        $.ajax({url: 'cgi-bin/getfile.py', type: 'GET', data: { filename: filename }, success: function(data){
-            aceEditor.setValue(data, -1);
-            $('#status').text('Loaded '+filename).removeClass('invalid').addClass('valid');
-        }, error:function(){ $('#status').text('Error loading file').removeClass('valid').addClass('invalid'); }});
-    }
-
-    $('#saveBtn').on('click', function(){
-        if (!currentFilename) { $('#status').text('No file loaded').addClass('invalid'); return; }
-        var content = aceEditor.getValue();
-        $.ajax({url:'cgi-bin/savefile.py', type:'POST', data: { filename: currentFilename, content: content }, success:function(resp){ $('#status').text('Saved '+currentFilename).removeClass('invalid').addClass('valid'); }, error:function(){ $('#status').text('Error saving file').removeClass('valid').addClass('invalid'); }});
-    });
-
-    $('#validateBtn').on('click', function(){
-        var text = aceEditor.getValue();
-        var lines = text.split(/\r?\n/);
-        var parsed = [];
-        var ok = true;
-        for (var i=0;i<lines.length;i++){
-            var res = parseCronLine(lines[i]);
-            if (res===null) continue;
-            parsed.push({line:i+1,raw:lines[i],result:res});
-            if (!res.valid) ok = false;
-        }
-        $('#parsed').text(JSON.stringify(parsed, null, 2));
-        $('#status').text(ok ? 'All parsed lines valid' : 'Some lines invalid').toggleClass('valid', ok).toggleClass('invalid', !ok);
-    });
-
-    $('#previewBtn').on('click', function(){
-        $('#validateBtn').click();
-    });
-
-    $('#loadBtn').on('click', function(){ if (currentFilename) loadFile(currentFilename); else $('#status').text('No file selected').addClass('invalid'); });
-
-    $('#newFileBtn').on('click', function(){
-        var name = sanitize($('#newFilename').val());
-        if (!name) { alert('Enter a filename'); return; }
-        if (!name.endsWith('.py')) name = name + '.py';
-        // reuse newfile.py endpoint
-        $.ajax({ url: 'cgi-bin/newfile.py', type: 'POST', data: { filename: name, action: 'new' }, success: function(){ loadFileList(); loadFile(name); }, error: function(){ alert('Error creating file'); } });
-    });
-
-    $('#importFile').on('change', function(e){
-        var file = e.target.files[0];
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function(ev){ aceEditor.setValue(ev.target.result, -1); };
-        reader.readAsText(file);
-    });
-
-    $('#exportBtn').on('click', function(){
-        var blob = new Blob([aceEditor.getValue()], { type: 'text/plain' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = currentFilename || 'cron.txt';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-    });
-    </script>
+    <h2>Create Cron Job</h2>
+    <table>
+        <tr>
+            <th>Custom</th>
+            <th class="basic">Basic Timing</th>
+            <th class="custom">Minute</th>
+            <th class="custom">Hour</th>
+            <th class="custom">Day of Month</th>
+            <th class="custom">Month</th>
+            <th class="custom">Day of Week</th>
+            <th>Command</th>
+            <th>Comment</th>
+            <th style="background-color: white;"></th>
+        </tr>
+        <tr>
+            <td><input type="checkbox" /></td>
+            <td class="basic">
+                <select id="basicTiming">
+                    <option value="">--Select--</option>
+                    <option value="@hourly">Hourly</option>
+                    <option value="@daily">Midnight / Daily</option>
+                    <option value="@weekly">Weekly</option>
+                    <option value="@monthly">Monthly</option>
+                    <option value="@yearly">Annually/Yearly</option>
+                    <option value="@reboot">At boot</option>
+                </select>
+            </td>
+            <td class="custom"><input type="text" id="minute" /></td>
+            <td class="custom"><input type="text" id="hour" /></td>
+            <td class="custom"><input type="text" id="dayOfMonth" /></td>
+            <td class="custom"><input type="text" id="month" /></td>
+            <td class="custom"><input type="text" id="dayOfWeek" /></td>
+            <td><select id="method">
+                    <option value="shell">Shell</option>
+                    <option value="curl">Webserver</option>
+                </select>
+                <select id="script">
+                    
+                </select>
+                <input type="text" id="arguments" style="width:400px;" /></td>
+            <td><input type="text" id="comment" style="width:400px;" /></td>
+            <td><button class="btn primary">Save</button></td>
+        </tr>
+    </table>
+    <hr />
+    <h2>Existing Cron Jobs</h2>
+    <table id="jobs">
+        <tr>
+            <th>Enabled</th>
+            <th>Schedule</th>
+            <th>Command</th>
+            <th>Comment</th>
+            <th style="background-color: white;"></th>
+        </tr>
+        <tr class="no-jobs">
+            <th colspan="4" style="text-align: center;">No cron jobs found.</th>
+        </tr>
+    </table>
 </body>
 </html>

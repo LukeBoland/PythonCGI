@@ -5,10 +5,10 @@ import cgi
 import cgitb
 cgitb.enable()  # Enable debugging
 
-# Get file contents from the 'userscripts' directory
+# Get file contents from the 'scripts' directory
 form = cgi.FieldStorage()
 filename = form.getvalue("filename")
-files_dir = os.path.join(os.path.dirname(__file__), 'userscripts')
+files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
 file_path = os.path.join(files_dir, filename) if filename else None
 if filename and os.path.isfile(file_path) and filename.endswith('.py'):
     with open(file_path, 'r') as f:

@@ -10,7 +10,7 @@ filename = form.getvalue("filename")
 content = form.getvalue("content")
 
 if filename and content:
-    files_dir = os.path.join(os.path.dirname(__file__), 'userscripts')
+    files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
     file_path = os.path.join(files_dir, filename)
     with open(file_path, 'w') as f:
         f.write(content)

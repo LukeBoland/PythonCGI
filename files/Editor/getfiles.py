@@ -7,8 +7,8 @@ import cgi
 import cgitb
 cgitb.enable()  # Enable debugging
 
-# Get files from the 'userscripts' directory
-files_dir = os.path.join(os.path.dirname(__file__), 'userscripts')
+# Get files from the 'scripts' directory
+files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
 files = [f for f in os.listdir(files_dir) if os.path.isfile(os.path.join(files_dir, f))]
 filtered_files = [f for f in files if f.endswith('.py')]
 filtered_files.sort()
