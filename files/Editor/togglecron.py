@@ -30,4 +30,5 @@ for job in cron:
         #print("Job is enabled " + str(job.is_enabled()) + "<br />\n")
         job.enable(not job.is_enabled())
         cron.write()
+        print("Job is enabled: " + str(job.is_enabled()) + "<br />\n")
         break
