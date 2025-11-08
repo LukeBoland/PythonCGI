@@ -10,30 +10,7 @@
             $( "input[type=checkbox]" ).on( "click", checkBasic );
             // Get initial data
             // Cron Jobs
-            $.ajax({
-                url: 'cgi-bin/getcron.py',
-                method: 'GET',
-                dataType: 'json',
-                success: function(data) {
-                    console.log('Cron jobs data:', data);
-                    if (data && data.length > 0) {
-                        $('.no-jobs').remove();
-                        data.forEach(function(job) {
-                            const row = `<tr>
-                                <td>${job.enabled ? 'Yes' : 'No'}</td>
-                                <td>${job.schedule}</td>
-                                <td>${job.command}</td>
-                                <td>${job.comment}</td>
-                                <td><button class="btn primary">Edit</button> <button class="btn primary">Delete</button></td>
-                            </tr>`;
-                            $('#jobs').append(row);
-                        });
-                    }
-                },
-                error: function(err) {
-                    console.error('Error fetching cron jobs:', err);
-                }
-            });
+            loadCronJobs();
             // Scripts for cron jobs
             $.ajax({
                 url: 'cgi-bin/getfiles.py',
@@ -68,8 +45,70 @@
                 $(".basic").css("display", "table-cell");
             }
         }
-
-
+        function loadCronJobs() {
+            // Load existing cron jobs via AJAX
+            $.ajax({
+                url: 'cgi-bin/getcron.py',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    console.log('Cron jobs data:', data);
+                    if (data && data.length > 0) {
+                        $('.no-jobs').remove();
+                        data.forEach(function(job) {
+                            var row = '';
+                            if(job.enabled) {
+                                row = `<tr>
+                                    <td>Yes</td>
+                                    <td>${job.schedule}</td>
+                                    <td>${job.command}</td>
+                                    <td>${job.comment}</td>
+                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Disable</button> <button class="btn primary">Edit</button> <button class="btn primary">Delete</button></td>
+                                </tr>`; 
+                            }
+                            else
+                            {
+                                row = `<tr>
+                                    <td>No</td>
+                                    <td>${job.schedule}</td>
+                                    <td><s>${job.command}</s></td>
+                                    <td><s>${job.comment}</s></td>
+                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Enable</button> <button class="btn primary">Edit</button> <button class="btn primary">Delete</button></td>
+                                </tr>`; 
+                            }                            
+                            $('#jobs').append(row);
+                        });
+                    }
+                },
+                error: function(err) {
+                    console.error('Error fetching cron jobs:', err);
+                }
+            });
+        }
+        function toggleJob(row) {
+            //console.log("Toggle job", row);
+            const schedule =  row.find("td:nth-child(2)").text();
+            const command =  row.find("td:nth-child(3)").text();
+            const comment =  row.find("td:nth-child(4)").text();
+            $.ajax({
+                url: 'cgi-bin/togglecron.py',
+                method: 'POST',
+                data: {
+                    schedule: schedule,
+                    command: command,
+                    comment: comment
+                },
+                success: function(response) {
+                    console.log('Toggle response:', response);
+                    // Reload cron jobs
+                    $('#jobs tr:not(:first)').remove(); // Clear existing rows except header
+                    loadCronJobs();
+                },
+                error: function(err) {
+                    console.error('Error toggling cron job:', err);
+                }
+            });
+        }
     </script>
 
     <style>

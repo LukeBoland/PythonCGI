@@ -32,6 +32,7 @@ COPY files/Editor/newfile.py /var/www/html/cgi-bin/newfile.py
 COPY files/Editor/cron.tab /var/spool/cron/crontabs/root
 COPY files/Editor/getcron.py /var/www/html/cgi-bin/getcron.py
 COPY files/Editor/cron.html /var/www/html/cron.html
+COPY files/Editor/togglecron.py /var/www/html/cgi-bin/togglecron.py
 
 # 4) CHMOD the scripts to be executable
 RUN chmod +x /usr/share/misc/runserver.sh && \
@@ -41,7 +42,8 @@ RUN chmod +x /usr/share/misc/runserver.sh && \
     chmod +x /var/www/html/cgi-bin/getfile.py && \
     chmod +x /var/www/html/cgi-bin/savefile.py && \
     chmod +x /var/www/html/cgi-bin/newfile.py && \
-    chmod +x /var/www/html/cgi-bin/getcron.py
+    chmod +x /var/www/html/cgi-bin/getcron.py && \
+    chmod +x /var/www/html/cgi-bin/togglecron.py
 
 # 5) Set crontab file permissions and ownership
 RUN chown root:crontab /var/spool/cron/crontabs/root && \
