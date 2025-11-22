@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache">
     <title>Welcome to PythonCGI</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -10,7 +11,7 @@
 .left-col {
     position: absolute;
     left: 0;
-    top: 0;
+    top: 40px;
     bottom: 0;
     width: 240px;
     background: #f0f0f0;
@@ -21,7 +22,7 @@
 .main {
     position: absolute;
     left: 280px;
-    top: 0;
+    top: 40px;
     bottom: 0;
     right: 0;
     padding: 20px;
@@ -95,6 +96,57 @@ ul :first-child {
 }
 .script_link a:hover {
     text-decoration: underline;
+}
+.header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    background-color: #333;
+    color: white;
+    display: flex;
+    align-items: left;
+    padding: 0 20px;
+    box-sizing: border-box;
+    z-index: 100;
+}
+.nav {
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+.nav li {
+    display: inline-block;
+    position: relative;
+    margin-top: 15px;
+    margin-left: -10px;
+    background-color: rgb(43, 78, 145);
+    border-radius: 10px 10px 0 0;
+    z-index: 101;
+}
+.nav li a {
+    display: block;
+    color: white;
+    text-align: center;
+    padding: 0px 16px;
+    text-decoration: none;
+    font-size: 18px;
+}
+.active {
+    background-color: cornflowerblue !important;
+    border-radius: 10px 10px 0 0;
+    z-index: 105 !important;
+}
+.nav li:hover {
+    background-color: #111;
+    border-radius: 10px 10px 0 0;
+}
+.header h2 {
+    padding-top: 4px;
+    margin: 0;
+    margin-right: 155px;
 }
     </style>
     <script>
@@ -263,7 +315,17 @@ function LoadFileList() {
     </script>
 </head>
 <body>
-    
+    <div class="header">
+        <h2>PythonCGI</h2>
+        <ul class="nav">
+            <li class="active">
+                <a href="#">Script Editor</a>
+            </li>
+            <li>
+                <a href="./cron.html">Cron Editor</a>
+            </li>
+        </ul>
+    </div>
     <div class="left-col">
         Loading file list...
     </div>
