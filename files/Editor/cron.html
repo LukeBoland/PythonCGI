@@ -35,15 +35,15 @@
             });
             console.log("Ready");
         });
-        function checkBasic() {
-            if ( $(this).is( ":checked" ) ) {
+        function checkBasic(selection) {
+            if ( selection == "custom" ) {
                 // Show custom fields
-                $(".custom").css("display", "table-cell");
+                $(".custom").css("display", "block");
                 $(".basic").hide();
             } else {
                 // Hide custom fields
                 $(".custom").hide();
-                $(".basic").css("display", "table-cell");
+                $(".basic").css("display", "block");
             }
         }
         function loadCronJobs() {
@@ -203,7 +203,7 @@
     </div>
     <div style="height: 60px;"></div>
     <h2>Create Cron Job</h2>
-    <table>
+<!-- <table>
         <tr>
             <th>Custom</th>
             <th class="basic">Basic Timing</th>
@@ -245,7 +245,68 @@
             <td><input type="text" id="comment" style="width:400px;" /></td>
             <td><button class="btn primary">Save</button></td>
         </tr>
-    </table>
+    </table> -->
+    <form>
+        <fieldset>
+            <legend>Cron Job Details</legend>
+            <fieldset style="border: 1px solid #ccc; padding: 10px;">
+                <legend>Timing</legend>
+                <div style="display: inline-block;">
+                    Basic <input type="radio" name="timing" value="basic" onclick="checkBasic('basic')" checked="checked" /> Custom <input type="radio" name="timing" value="custom" onclick="checkBasic('custom')" />
+                </div>
+                <div style="display: inline-block; padding-left: 40px;">
+                    <span class="basic">
+                        <select id="basicTiming">
+                            <option value="">--Select--</option>
+                            <option value="@hourly">Hourly</option>
+                            <option value="@daily">Midnight / Daily</option>
+                            <option value="@weekly">Weekly</option>
+                            <option value="@monthly">Monthly</option>
+                            <option value="@yearly">Annually/Yearly</option>
+                            <option value="@reboot">At boot</option>
+                        </select>
+                    </span>
+                    <span class="custom">
+                        <label for="minute">Minute:</label>
+                        <input type="text" id="minute" size="3" />
+                        <label for="hour">Hour:</label>
+                        <input type="text" id="hour" size="3" />
+                        <label for="dayOfMonth">Day of Month:</label>
+                        <input type="text" id="dayOfMonth" size="3" />
+                        <label for="month">Month:</label>
+                        <input type="text" id="month" size="3" />
+                        <label for="dayOfWeek">Day of Week:</label>
+                        <input type="text" id="dayOfWeek" size="3" />
+                        <span style="padding-left: 20px;">Crontab syntax help: <a href="https://crontab.guru/" target="_blank">crontab.guru</a></span>
+                    </span>
+                </div>
+            </fieldset>
+            <br />
+            <div>
+                <label for="method">Method:</label>
+                    <select id="method">
+                        <option value="shell">Shell</option>
+                        <option value="curl">Webserver</option>
+                    </select>
+                </label>
+                <br /><br />
+                <label for="script">Script:</label>
+                <select id="script">
+                    
+                </select>
+                <br /><br />
+                <label for="arguments">Arguments:</label>
+                <input type="text" id="arguments" style="width:400px;" />
+            </div>
+            <br />
+            <div>
+                <label for="comment">Comment:</label>
+                <input type="text" id="comment" style="width:400px;" />
+            </div>
+            <br />
+            <button type="button" class="btn primary">Save Cron Job</button>
+        </fieldset>
+    </form>
     <hr />
     <h2>Existing Cron Jobs</h2>
     <table id="jobs">
