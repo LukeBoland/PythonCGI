@@ -19,31 +19,15 @@ RUN     apt-get update && \
         pip install legacy-cgi --root-user-action=ignore --break-system-packages
 
 # 3) Copy necessary files into the image
-COPY files/runserver.sh /usr/share/misc/runserver.sh
-COPY files/Editor/index.html /var/www/html/index.html
-COPY files/index.py /var/www/html/cgi-bin/index.py
-COPY files/index.py /var/www/html/cgi-bin/scripts/index.py
-COPY files/server.py /usr/lib/python3.11/http/server.py
-COPY files/Editor/getfiles.py /var/www/html/cgi-bin/getfiles.py
-COPY files/Editor/setfile.py /var/www/html/cgi-bin/setfile.py
-COPY files/Editor/getfile.py /var/www/html/cgi-bin/getfile.py
-COPY files/Editor/savefile.py /var/www/html/cgi-bin/savefile.py
-COPY files/Editor/newfile.py /var/www/html/cgi-bin/newfile.py
-COPY files/Editor/cron.tab /var/spool/cron/crontabs/root
-COPY files/Editor/getcron.py /var/www/html/cgi-bin/getcron.py
-COPY files/Editor/cron.html /var/www/html/cron.html
-COPY files/Editor/togglecron.py /var/www/html/cgi-bin/togglecron.py
+COPY files/runserver.sh  /usr/share/misc/runserver.sh
+COPY files/server.py     /usr/lib/python3.11/http/server.py
+COPY files/cron.tab      /var/spool/cron/crontabs/root
+COPY files/Editor/       /var/www/html/
+
 
 # 4) CHMOD the scripts to be executable
 RUN chmod +x /usr/share/misc/runserver.sh && \
-    chmod +x /var/www/html/cgi-bin/index.py && \
-    chmod +x /var/www/html/cgi-bin/getfiles.py && \
-    chmod +x /var/www/html/cgi-bin/setfile.py && \
-    chmod +x /var/www/html/cgi-bin/getfile.py && \
-    chmod +x /var/www/html/cgi-bin/savefile.py && \
-    chmod +x /var/www/html/cgi-bin/newfile.py && \
-    chmod +x /var/www/html/cgi-bin/getcron.py && \
-    chmod +x /var/www/html/cgi-bin/togglecron.py
+    chmod +x /var/www/html/cgi-bin/*.py
 
 # 5) Set crontab file permissions and ownership
 RUN chown root:crontab /var/spool/cron/crontabs/root && \
