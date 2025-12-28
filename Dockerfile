@@ -38,7 +38,6 @@ RUN chown root:crontab /var/spool/cron/crontabs/root && \
 
 # 6) Expose necessary ports and set the default command
 EXPOSE 8000/tcp
-EXPOSE 8000/udp
 VOLUME /var/www/html
 
 CMD ["/bin/bash", "-c", "/usr/share/misc/runserver.sh"]
