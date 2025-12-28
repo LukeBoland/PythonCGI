@@ -23,4 +23,7 @@
 # 
 # For more information see the manual pages of crontab(5) and cron(8)
 # 
-# m h  dom mon dow   command
+# {"comment": "Echo inane stupidity to a file every minute","jobID": "843275j","created": "2025-12-26","edited": "2025-12-28"}
+* * * * * echo "Yo mama" >> /var/www/html/jobs.log
+# {"comment": "Echo moar silliness","jobID": "8432sef","created": "2025-12-28","edited": "2025-12-28"}
+@hourly echo "Whatup, weeb?" >> /var/www/html/jobs.log

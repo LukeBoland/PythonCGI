@@ -1,4 +1,6 @@
 #!/bin/bash
+service cron start
+service cron status
 cd /var/www/html
 echo "Feel free to ignore Deprecation Warnings from server.py"
 echo "It seems that Python believes that CGI is a legacy technology :)"

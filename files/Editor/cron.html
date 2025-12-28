@@ -58,13 +58,16 @@
                         $('.no-jobs').remove();
                         data.forEach(function(job) {
                             var row = '';
+                            var commentObj = commentObject(job.comment);
                             if(job.enabled) {
                                 row = `<tr>
                                     <td>Yes</td>
                                     <td>${job.schedule}</td>
                                     <td>${job.command}</td>
-                                    <td>${job.comment}</td>
-                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Disable</button> <button class="btn primary">Edit</button> <button class="btn primary">Delete</button></td>
+                                    <td>${commentObj["comment"]}</td>
+                                    <td>${commentObj["created"]}</td>
+                                    <td>${commentObj["edited"]}</td>
+                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Disable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary">Delete</button></td>
                                 </tr>`; 
                             }
                             else
@@ -73,8 +76,10 @@
                                     <td>No</td>
                                     <td>${job.schedule}</td>
                                     <td><s>${job.command}</s></td>
-                                    <td><s>${job.comment}</s></td>
-                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Enable</button> <button class="btn primary">Edit</button> <button class="btn primary">Delete</button></td>
+                                    <td><s>${commentObj["comment"]}</s></td>
+                                    <td><s>${commentObj["created"]}</s></td>
+                                    <td><s>${commentObj["edited"]}</s></td>
+                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary">Delete</button></td>
                                 </tr>`; 
                             }                            
                             $('#jobs').append(row);
@@ -85,6 +90,54 @@
                     console.error('Error fetching cron jobs:', err);
                 }
             });
+        }
+        function editJob(row) {
+            $("#editcron").trigger("reset");
+            //console.log("Edit job", row);
+            const schedule =  row.find("td:nth-child(2)").text();
+            const command =  row.find("td:nth-child(3)").text();
+            const comment =  row.find("td:nth-child(4)").text();
+            const created =  row.find("td:nth-child(5)").text();
+            const edited =  row.find("td:nth-child(6)").text();
+            // Populate form fields
+            if (schedule.startsWith("@")) {
+                // Basic timing
+                $("input[name='timing'][value='basic']").prop("checked", true);
+                checkBasic('basic');
+                $("#basicTiming").val(schedule);
+            } else {
+                // Custom timing
+                $("input[name='timing'][value='custom']").prop("checked", true);
+                checkBasic('custom');
+                const parts = schedule.split(" ");
+                $("#minute").val(parts[0]);
+                $("#hour").val(parts[1]);
+                $("#dayOfMonth").val(parts[2]);
+                $("#month").val(parts[3]);
+                $("#dayOfWeek").val(parts[4]);
+            }
+            // Command parsing
+            if (command.startsWith("curl")) {
+                $("#method").val("curl");
+                const urlMatch = command.match(/curl\s+'([^']+)'/);
+                if (urlMatch) {
+                    const url = new URL(urlMatch[1]);
+                    const scriptPath = url.pathname.replace('/cgi-bin/scripts/', '');
+                    $("#script").val('cgi-bin/scripts/' + scriptPath);
+                    const args = url.searchParams.get('args') || '';
+                    $("#arguments").val(args);
+                }
+            } else {
+                $("#method").val("shell");
+                const cmdParts = command.split(" ");
+                const scriptPath = cmdParts[0];
+                $("#script").val(scriptPath);
+                const args = cmdParts.slice(1).join(" ");
+                $("#arguments").val(args);
+            }
+            $("#comment").val(comment);
+            $("#created").val(created);
+            $("#edited").val(edited);
         }
         function toggleJob(row) {
             //console.log("Toggle job", row);
@@ -110,31 +163,41 @@
                 }
             });
         }
+        const commentObject = (text) => {
+            if (typeof text !== 'string' || text.length === 0) {
+                return false;
+            }
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                return {"comment": text, "created": "", "edited": ""};
+            }
+        };
     </script>
 
     <style>
-        table {
-            margin-left:auto;
-            margin-right: auto;
-        }
-        th, td {
-            padding: 8px;
-        }
-        th {
-            background-color: #f2f2f2;
-            text-align: left;
-        }
-        .btn.primary {
-            background-color: #4CAF50;
-            color: white;
-            padding: 5px 10px;
-            border: none;
-            border-radius: 3px;
-            cursor: pointer;
-        }
-        .custom {
-            display: none;
-        }
+table {
+    margin-left:auto;
+    margin-right: auto;
+}
+th, td {
+    padding: 8px;
+}
+th {
+    background-color: #f2f2f2;
+    text-align: left;
+}
+.btn.primary {
+    background-color: #4CAF50;
+    color: white;
+    padding: 5px 10px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.custom {
+    display: none;
+}
 .header {
     position: fixed;
     top: 0;
@@ -203,50 +266,7 @@
     </div>
     <div style="height: 60px;"></div>
     <h2>Create Cron Job</h2>
-<!-- <table>
-        <tr>
-            <th>Custom</th>
-            <th class="basic">Basic Timing</th>
-            <th class="custom">Minute</th>
-            <th class="custom">Hour</th>
-            <th class="custom">Day of Month</th>
-            <th class="custom">Month</th>
-            <th class="custom">Day of Week</th>
-            <th>Command</th>
-            <th>Comment</th>
-            <th style="background-color: white;"></th>
-        </tr>
-        <tr>
-            <td><input type="checkbox" /></td>
-            <td class="basic">
-                <select id="basicTiming">
-                    <option value="">--Select--</option>
-                    <option value="@hourly">Hourly</option>
-                    <option value="@daily">Midnight / Daily</option>
-                    <option value="@weekly">Weekly</option>
-                    <option value="@monthly">Monthly</option>
-                    <option value="@yearly">Annually/Yearly</option>
-                    <option value="@reboot">At boot</option>
-                </select>
-            </td>
-            <td class="custom"><input type="text" id="minute" /></td>
-            <td class="custom"><input type="text" id="hour" /></td>
-            <td class="custom"><input type="text" id="dayOfMonth" /></td>
-            <td class="custom"><input type="text" id="month" /></td>
-            <td class="custom"><input type="text" id="dayOfWeek" /></td>
-            <td><select id="method">
-                    <option value="shell">Shell</option>
-                    <option value="curl">Webserver</option>
-                </select>
-                <select id="script">
-                    
-                </select>
-                <input type="text" id="arguments" style="width:400px;" /></td>
-            <td><input type="text" id="comment" style="width:400px;" /></td>
-            <td><button class="btn primary">Save</button></td>
-        </tr>
-    </table> -->
-    <form>
+    <form id="editcron">
         <fieldset>
             <legend>Cron Job Details</legend>
             <fieldset style="border: 1px solid #ccc; padding: 10px;">
@@ -304,7 +324,14 @@
                 <input type="text" id="comment" style="width:400px;" />
             </div>
             <br />
-            <button type="button" class="btn primary">Save Cron Job</button>
+            <div>
+                <label for="comment">Created:</label>
+                <input type="text" id="created" disabled />
+                <label for="comment">Edited:</label>
+                <input type="text" id="edited" disabled />
+            </div>
+            <br />            
+            <button type="reset" class="btn primary" onclick="checkBasic('basic')">Reset</button> <button type="button" class="btn primary">Save Cron Job</button>
         </fieldset>
     </form>
     <hr />
@@ -315,6 +342,8 @@
             <th>Schedule</th>
             <th>Command</th>
             <th>Comment</th>
+            <th>Created</th>
+            <th>Edited</th>
             <th style="background-color: white;"></th>
         </tr>
         <tr class="no-jobs">
