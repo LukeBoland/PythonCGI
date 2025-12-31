@@ -29,3 +29,9 @@ for job in cron:
     count += 1
 print("===================================================================\n")
 print("Total cron jobs:", count - 1)
+
+print("===================================================================\n")
+result = subprocess.run(['uv', '--version'], capture_output=True, text=True)
+print("UV Version:", result.stdout)
+print("===================================================================\n")
+print("\nHealthcheck complete.")
