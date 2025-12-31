@@ -7,10 +7,19 @@ import cgi
 import cgitb
 cgitb.enable()  # Enable debugging
 
-# Get files from the 'scripts' directory
-files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
+# Get required file list from the specified directory
+
+form = cgi.FieldStorage()
+filetype = form.getvalue("type")
+
+if filetype == "scripts":
+    files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
+    fileExt = ".py"
+elif filetype == "logs":
+    files_dir = os.path.join(os.path.dirname(__file__), '..', 'logs')
+    fileExt = ".log"
 files = [f for f in os.listdir(files_dir) if os.path.isfile(os.path.join(files_dir, f))]
-filtered_files = [f for f in files if f.endswith('.py')]
+filtered_files = [f for f in files if f.endswith(fileExt)]
 filtered_files.sort()
 filedata = []
 for f in filtered_files:

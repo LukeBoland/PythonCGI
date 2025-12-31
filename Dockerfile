@@ -5,7 +5,7 @@
 # 1) Start with a lightweight uv image based on Debian Bookworm slim
 FROM ghcr.io/astral-sh/uv:bookworm-slim
 
-# 2) Install necessary packages and set permissions
+# 2) Install necessary packages and create directories
 RUN     apt-get update && \
         apt-get install -y --no-install-recommends \
                 nano \
@@ -15,6 +15,7 @@ RUN     apt-get update && \
                 cron \
                 wget && \
         mkdir -p /var/www/html/cgi-bin/scripts && \
+        mkdir -p /var/www/html/logs && \
         mkdir -p /var/spool/cron/crontabs/ && \
         pip install legacy-cgi --root-user-action=ignore --break-system-packages
 
@@ -34,7 +35,7 @@ RUN chown root:crontab /var/spool/cron/crontabs/root && \
     chmod 600 /var/spool/cron/crontabs/root && \
     touch /var/log/cron.log && \
     ln -s /var/spool/cron/crontabs/root /var/www/html/cgi-bin/scripts/cron.tab && \
-    ln -s /var/log/cron.log /var/www/html/cron.log
+    ln -s /var/log/cron.log /var/www/html/logs/cron.log
 
 # 6) Expose necessary ports and set the default command
 EXPOSE 8000/tcp

@@ -21,6 +21,6 @@
 # For more information see the manual pages of crontab(5) and cron(8)
 # 
 # {"comment": "Echo inane stupidity to a file every minute","jobID": "843275j","created": "2025-12-26","edited": "2025-12-28"}
-* * * * * echo "Yo mama" >> /var/www/html/jobs.log
+* * * * * echo "Yo mama" >> /var/www/html/logs/jobs.log
 # {"comment": "Echo moar silliness","jobID": "8432sef","created": "2025-12-28","edited": "2025-12-28"}
-@hourly echo "Whatup, weeb?" >> /var/www/html/job.log
+@hourly echo "Whatup, weeb?" >> /var/www/html/logs/job.log

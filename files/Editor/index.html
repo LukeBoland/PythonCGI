@@ -280,7 +280,7 @@ function NewFile(filename) {
 }
 function LoadFileList() {
     $.ajax({
-        url: "cgi-bin/getfiles.py",
+        url: "cgi-bin/getfiles.py?type=scripts",
         type: "GET",
         success: function(data) {
             $(".left-col").empty();
@@ -309,7 +309,8 @@ function LoadFileList() {
                 }
             });
         },
-        error: function() {
+        error: function(data) {
+            console.error("Error loading file list:", data);
             $(".left-col").html("<p>Error loading file list.</p>");
         }
     });
@@ -325,6 +326,9 @@ function LoadFileList() {
             </li>
             <li>
                 <a href="./cron.html">Cron Editor</a>
+            </li>
+            <li>
+                <a href="./logs.html">Log Viewer</a>
             </li>
             <li>
                 <a href="./healthcheck.html">Health Check</a>

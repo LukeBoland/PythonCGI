@@ -5,12 +5,15 @@ import cgi
 import cgitb
 cgitb.enable()  # Enable debugging
 
-# Get file contents from the 'scripts' directory
+# Get file contents from the requested file
 form = cgi.FieldStorage()
 filename = form.getvalue("filename")
-files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
+if filename[-3:] == '.py':
+    files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
+elif filename[-4:] == '.log':
+    files_dir = os.path.join(os.path.dirname(__file__), '..', 'logs')
 file_path = os.path.join(files_dir, filename) if filename else None
-if filename and os.path.isfile(file_path) and filename.endswith('.py'):
+if filename and os.path.isfile(file_path):
     with open(file_path, 'r') as f:
         content = f.read()
     print("Content-Type: text/plain\n")
