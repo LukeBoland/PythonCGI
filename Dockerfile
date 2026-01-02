@@ -33,9 +33,7 @@ RUN chmod +x /usr/share/misc/runserver.sh && \
 # 5) Set crontab file permissions and ownership
 RUN chown root:crontab /var/spool/cron/crontabs/root && \
     chmod 600 /var/spool/cron/crontabs/root && \
-    touch /var/log/cron.log && \
-    ln -s /var/spool/cron/crontabs/root /var/www/html/cgi-bin/scripts/cron.tab && \
-    ln -s /var/log/cron.log /var/www/html/logs/cron.log
+    ln -s /var/spool/cron/crontabs/root /var/www/html/cgi-bin/scripts/cron.tab
 
 # 6) Expose necessary ports and set the default command
 EXPOSE 8000/tcp
