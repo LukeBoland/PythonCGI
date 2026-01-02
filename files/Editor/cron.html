@@ -79,7 +79,7 @@
                                     <td><s>${commentObj["comment"]}</s></td>
                                     <td><s>${commentObj["created"]}</s></td>
                                     <td><s>${commentObj["edited"]}</s></td>
-                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary">Delete</button></td>
+                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary" onclick="deleteJob($(this).parent().parent())">Delete</button></td>
                                 </tr>`; 
                             }                            
                             $('#jobs').append(row);
@@ -160,6 +160,30 @@
                 },
                 error: function(err) {
                     console.error('Error toggling cron job:', err);
+                }
+            });
+        }
+        function deleteJob(row) {
+            //console.log("Toggle job", row);
+            const schedule =  row.find("td:nth-child(2)").text();
+            const command =  row.find("td:nth-child(3)").text();
+            const comment =  row.find("td:nth-child(4)").text();
+            $.ajax({
+                url: 'cgi-bin/deletecron.py',
+                method: 'POST',
+                data: {
+                    schedule: schedule,
+                    command: command,
+                    comment: comment
+                },
+                success: function(response) {
+                    console.log('Delete response:', response);
+                    // Reload cron jobs
+                    $('#jobs tr:not(:first)').remove(); // Clear existing rows except header
+                    loadCronJobs();
+                },
+                error: function(err) {
+                    console.error('Error deleting cron job:', err);
                 }
             });
         }
