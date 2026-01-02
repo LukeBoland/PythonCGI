@@ -6,12 +6,37 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Cron Editor - PythonCGI</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://code.jquery.com/ui/1.14.1/jquery-ui.js"></script>
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css">
     <script>
         $(document).ready(function() {
             $( "input[type=checkbox]" ).on( "click", checkBasic );
             // Get initial data
             // Cron Jobs
             loadCronJobs();
+            $( function() {
+                $( "#dialog-confirm" ).dialog({
+                    autoOpen: false,
+                    resizable: false,
+                    height: "auto",
+                    width: 400,
+                    modal: true,
+                    buttons: {
+                        "Create New": function() {
+                        $( this ).dialog( "close" );
+                        saveJob("");
+                        },
+                        "Edit Selected": function() {
+                        $( this ).dialog( "close" );
+                        saveJob($("#jobID").val());
+                        },
+                        Cancel: function() {
+                        $( this ).dialog( "close" );
+                        }
+                    }
+                });
+            } );
+            //$( "#dialog-confirm" ).dialog("close");
             // Scripts for cron jobs
             $.ajax({
                 url: 'cgi-bin/getfiles.py?type=scripts',
@@ -68,7 +93,7 @@
                                     <td>${commentObj["comment"]}</td>
                                     <td>${commentObj["created"]}</td>
                                     <td>${commentObj["edited"]}</td>
-                                    <td><button onclick="toggleJob('${commentObj["jobID"]}')" class="btn primary">Disable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary" onclick="deleteJob('${commentObj["jobID"]}')">Delete</button></td>
+                                    <td><button onclick="toggleJob('${commentObj["jobID"]}')" class="btn primary">Disable</button> <button class="btn primary" onclick="editJob($(this).parent().parent(), '${commentObj["jobID"]}')">Edit</button> <button class="btn primary" onclick="deleteJob('${commentObj["jobID"]}')">Delete</button></td>
                                 </tr>`; 
                             }
                             else
@@ -80,7 +105,7 @@
                                     <td><s>${commentObj["comment"]}</s></td>
                                     <td><s>${commentObj["created"]}</s></td>
                                     <td><s>${commentObj["edited"]}</s></td>
-                                    <td><button onclick="toggleJob('${commentObj["jobID"]}')" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary" onclick="deleteJob('${commentObj["jobID"]}')">Delete</button></td>
+                                    <td><button onclick="toggleJob('${commentObj["jobID"]}')" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent(), '${commentObj["jobID"]}')">Edit</button> <button class="btn primary" onclick="deleteJob('${commentObj["jobID"]}')">Delete</button></td>
                                 </tr>`; 
                             }                            
                             $('#jobs').append(row);
@@ -92,10 +117,10 @@
                 }
             });
         }
-        function editJob(row) {
+        function editJob(row, jobID) {
             $("#editcron").trigger("reset");
             //console.log("Edit job", row);
-            const schedule =  row.find("td:nth-child(2)").text();
+            const schedule =  (row.find("td:nth-child(2)").text());
             const command =  row.find("td:nth-child(3)").text();
             const comment =  row.find("td:nth-child(4)").text();
             const created =  row.find("td:nth-child(5)").text();
@@ -139,6 +164,7 @@
             $("#comment").val(comment);
             $("#created").val(created);
             $("#edited").val(edited);
+            $("#jobID").val(jobID);
         }
         function toggleJob(jobID) { 
             $.ajax({
@@ -186,6 +212,59 @@
                 return {"comment": text, "created": "", "edited": ""};
             }
         };
+        function presave() {
+            if($("#jobID").val().length > 0) {
+                $( "#dialog-confirm" ).dialog("open");
+            }
+            else
+            {
+                saveJob("");
+            }
+        }
+        function saveJob(jobID) {
+            const schedule =  ($("input[name='timing'][value='basic']").prop("checked") ? $("#basicTiming").val() : 
+                $("#minute").val() + " " + 
+                $("#hour").val() + " " + 
+                $("#dayOfMonth").val() + " " + 
+                $("#month").val() + " " + 
+                $("#dayOfWeek").val());
+            const command =  $("#method").val() + " " + 
+                ($("#method").val() == "shell" ? 
+                    $("#script").val() + 
+                    ( $("#arguments").val().trim() !== "" ? " " + $("#arguments").val().trim() : "" ) 
+                    : 
+                    "curl '" + window.location.origin + "/cgi-bin/scripts/" + $("#script").val().replace("cgi-bin/scripts/", "") + 
+                    ( $("#arguments").val().trim() !== "" ? "?args=" + encodeURIComponent($("#arguments").val().trim()) : "" ) + "'"
+                );
+            const comment =  $("#comment").val();
+
+            console.log("Saving job:", {
+                jobID: jobID,
+                schedule: schedule,
+                command: command,
+                comment: comment
+            });
+            $.ajax({
+                url: 'cgi-bin/savecron.py',
+                method: 'POST',
+                data: {
+                    jobID: jobID,
+                    schedule: schedule,
+                    command: command,
+                    comment: comment
+                },
+                success: function(response) {
+                    console.log('Save response:', response);
+                    // Reload cron jobs
+                    $('#jobs tr:not(:first)').remove(); // Clear existing rows except header
+                    loadCronJobs();
+                    $("#editcron").trigger("reset");
+                },
+                error: function(err) {
+                    console.error('Error saving cron job:', err);
+                } 
+            });
+        }
     </script>
 
     <style>
@@ -352,8 +431,9 @@ th {
                 <label for="comment">Edited:</label>
                 <input type="text" id="edited" disabled />
             </div>
-            <br />            
-            <button type="reset" class="btn primary" onclick="checkBasic('basic')">Reset</button> <button type="button" class="btn primary">Save Cron Job</button>
+            <br />
+            <input type="hidden" id="jobID" value="" />
+            <button type="reset" class="btn primary" onclick="checkBasic('basic')">Reset</button> <button type="button" class="btn primary" onclick="presave()">Save Cron Job</button>
         </fieldset>
     </form>
     <hr />
@@ -372,5 +452,8 @@ th {
             <th colspan="4" style="text-align: center;">No cron jobs found.</th>
         </tr>
     </table>
+    <div id="dialog-confirm" title="Create New Job?">
+        <p><span style="float:left; margin:12px 12px 20px 0;"></span>Do you wish to create a new cron job, or edit the job you selected?</p>
+    </div>
 </body>
 </html>
