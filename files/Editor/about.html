@@ -107,6 +107,25 @@ code:before{
 }
 ol li {
     cursor: pointer;
+    line-height: 1.8em;
+    float: left;
+    clear: both;
+}
+pre div {
+    float: right;
+    font-size: 12px;
+    background-color: #ccc;
+    padding: 2px 6px;
+    border: 1px solid #999;
+    border-radius: 4px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+pre div:hover {
+    background-color: #bbb;
 }
     </style>
     <script>
@@ -134,6 +153,7 @@ $(document).ready(function() {
                         $(this).css("background-color", "yellow");
                     }
                 });
+                $(this).css("background-color", "yellow");
             },
             function() {
                 // Mouse leave
@@ -153,6 +173,7 @@ $(document).ready(function() {
                         $(this).css("background-color", "");
                     }
                 });
+                $(this).css("background-color", "");
             }
         );
     });
@@ -197,7 +218,7 @@ $(document).ready(function() {
         <p>Use the packages cgi and cgitb to access GET and POST vars in your scripts, and for debugging. These are already installed for you to use. You do not need to add them to the script dependencies.</p>
         <h3>Examples</h3>
         <p><b>Example 1:</b></p>
-        <pre id="eg1"><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
+        <pre id="eg1"><div onclick="navigator.clipboard.writeText($('#eg1_plain').text());$( this ).fadeOut( 100 );$( this ).fadeIn( 500 );">Copy to Clipboard</div><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
 <code class="hljs language-python">import cgi</code>
 <code class="hljs language-python">import cgitb</code>
 <code class="hljs language-python">cgitb.enable()</code>
@@ -218,8 +239,18 @@ $(document).ready(function() {
             <li data-eg="1" data-line="8">Output a blank line to separate headers from the body</li>
             <li data-eg="1" data-line="9">Output a simple HTML page with a personalized greeting</li>
         </ol>
+        <div style="display:none" id="eg1_plain">#!/usr/bin/env -S uv run --script
+import cgi
+import cgitb
+cgitb.enable()
+form = cgi.FieldStorage()
+name = form.getvalue("name", "World")
+print("Content-Type: text/html")
+print()
+print(f"<html><body><h1>Hello, {name}!</h1></body></html>")</div>
+        <br clear="both" />
         <p><b>Example 2:</b></p>
-        <pre id="eg2"><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
+        <pre id="eg2"><div onclick="navigator.clipboard.writeText($('#eg2_plain').text());$( this ).fadeOut( 100 );$( this ).fadeIn( 500 );">Copy to Clipboard</div><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
 <code class="hljs language-python"># /// script</code>
 <code class="hljs language-python"># dependencies = [</code>
 <code class="hljs language-python">#   "youtube_transcript_api"</code>
@@ -253,6 +284,26 @@ $(document).ready(function() {
             <li data-eg="2" data-line="15-17">If a video ID is provided, fetch and print the transcript using the YouTubeTranscriptApi</li>
             <li data-eg="2" data-line="18-19" value="18">If no video ID is provided, print a message indicating how to use the script</li>
         </ol>
+        <div style="display:none" id="eg2_plain">#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = [
+#   "youtube_transcript_api"
+# ]
+# ///
+from youtube_transcript_api import YouTubeTranscriptApi
+import cgi
+import cgitb
+cgitb.enable()
+form = cgi.FieldStorage()
+video_id = form.getvalue("v")
+print("Content-Type: text/plain")
+print()
+if video_id:
+    ytt_api = YouTubeTranscriptApi()
+    print(ytt_api.fetch(video_id))
+else:
+    print("Call this script with ?v=&lt;video_id&gt; to download the video transcript")</div>
+        <br clear="both" />
         <h3>Contact</h3>
         <p>For support or inquiries, please post on GitHub</p>
     </div>
