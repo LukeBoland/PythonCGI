@@ -14,7 +14,7 @@
             loadCronJobs();
             // Scripts for cron jobs
             $.ajax({
-                url: 'cgi-bin/getfiles.py',
+                url: 'cgi-bin/getfiles.py?type=scripts',
                 method: 'GET',
                 dataType: 'json',
                 success: function(data) {
@@ -59,6 +59,7 @@
                         data.forEach(function(job) {
                             var row = '';
                             var commentObj = commentObject(job.comment);
+                            console.log("Comment object:", job.comment);
                             if(job.enabled) {
                                 row = `<tr>
                                     <td>Yes</td>
@@ -67,7 +68,7 @@
                                     <td>${commentObj["comment"]}</td>
                                     <td>${commentObj["created"]}</td>
                                     <td>${commentObj["edited"]}</td>
-                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Disable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary">Delete</button></td>
+                                    <td><button onclick="toggleJob('${commentObj["jobID"]}')" class="btn primary">Disable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary" onclick="deleteJob('${commentObj["jobID"]}')">Delete</button></td>
                                 </tr>`; 
                             }
                             else
@@ -79,7 +80,7 @@
                                     <td><s>${commentObj["comment"]}</s></td>
                                     <td><s>${commentObj["created"]}</s></td>
                                     <td><s>${commentObj["edited"]}</s></td>
-                                    <td><button onclick="toggleJob($(this).parent().parent())" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary" onclick="deleteJob($(this).parent().parent())">Delete</button></td>
+                                    <td><button onclick="toggleJob('${commentObj["jobID"]}')" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent())">Edit</button> <button class="btn primary" onclick="deleteJob('${commentObj["jobID"]}')">Delete</button></td>
                                 </tr>`; 
                             }                            
                             $('#jobs').append(row);
@@ -139,18 +140,12 @@
             $("#created").val(created);
             $("#edited").val(edited);
         }
-        function toggleJob(row) {
-            //console.log("Toggle job", row);
-            const schedule =  row.find("td:nth-child(2)").text();
-            const command =  row.find("td:nth-child(3)").text();
-            const comment =  row.find("td:nth-child(4)").text();
+        function toggleJob(jobID) { 
             $.ajax({
                 url: 'cgi-bin/togglecron.py',
                 method: 'POST',
                 data: {
-                    schedule: schedule,
-                    command: command,
-                    comment: comment
+                    jobID: jobID
                 },
                 success: function(response) {
                     console.log('Toggle response:', response);
@@ -163,18 +158,12 @@
                 }
             });
         }
-        function deleteJob(row) {
-            //console.log("Toggle job", row);
-            const schedule =  row.find("td:nth-child(2)").text();
-            const command =  row.find("td:nth-child(3)").text();
-            const comment =  row.find("td:nth-child(4)").text();
+        function deleteJob(jobID) {
             $.ajax({
                 url: 'cgi-bin/deletecron.py',
                 method: 'POST',
                 data: {
-                    schedule: schedule,
-                    command: command,
-                    comment: comment
+                    jobID: jobID
                 },
                 success: function(response) {
                     console.log('Delete response:', response);

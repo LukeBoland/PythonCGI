@@ -8,13 +8,12 @@
 
 import cgi
 import cgitb
+import json
 
 cgitb.enable()  # Enable debugging
 
 form = cgi.FieldStorage()
-comment = form.getvalue("comment")
-schedule = form.getvalue("schedule")
-command = form.getvalue("command")
+jobID = form.getvalue("jobID", "")
 
 print("Content-Type: text/html\n")
 
@@ -22,7 +21,8 @@ from crontab import CronTab
 cron = CronTab(user='root')
 
 for job in cron:
-    if job.comment.replace("\\r", "") == comment and job.command.replace("\\r", "") == command and job.slices.render() == schedule:
+    comment_json = json.loads(job.comment.replace("\\r", ""))
+    if jobID == comment_json["jobID"]:
         cron.remove(job)
         cron.write()
         print("Job deleted")
