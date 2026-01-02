@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <style>
 .main {
@@ -104,8 +105,60 @@ code:before{
     -ms-user-select: none;
     user-select: none;
 }
+ol li {
+    cursor: pointer;
+}
     </style>
+    <script>
+$(document).ready(function() {
+    console.log("Document is ready!");
+    $( "ol li" ).each(function() {
+        var eg = $(this).data("eg");
+        var line = $(this).data("line");
+        $(this).hover(
+            function() {
+                // Mouse enter
+                $("#eg" + eg + " code").each(function() {
+                    var codeLine = $(this).text();
+                    var codeLineNum = $(this).index() + 1;
+                    if (line.toString().includes("-")) {
+                        // Range of lines
+                        var parts = line.toString().split("-");
+                        var startLine = parseInt(parts[0]);
+                        var endLine = parseInt(parts[1]);
+                        if (codeLineNum >= startLine && codeLineNum <= endLine) {
+                            $(this).css("background-color", "yellow");
+                        }
+                    } else
+                    if (codeLineNum == line) {
+                        $(this).css("background-color", "yellow");
+                    }
+                });
+            },
+            function() {
+                // Mouse leave
+                $("#eg" + eg + " code").each(function() {
+                    var codeLine = $(this).text();
+                    var codeLineNum = $(this).index() + 1;
+                    if (line.toString().includes("-")) {
+                        // Range of lines
+                        var parts = line.toString().split("-");
+                        var startLine = parseInt(parts[0]);
+                        var endLine = parseInt(parts[1]);
+                        if (codeLineNum >= startLine && codeLineNum <= endLine) {
+                            $(this).css("background-color", "");
+                        }
+                    } else
+                    if (codeLineNum == line) {
+                        $(this).css("background-color", "");
+                    }
+                });
+            }
+        );
+    });
 
+});
+    </script>
 </head>
 <body onload="hljs.highlightAll();">
     <div class="header">
@@ -144,7 +197,7 @@ code:before{
         <p>Use the packages cgi and cgitb to access GET and POST vars in your scripts, and for debugging. These are already installed for you to use. You do not need to add them to the script dependencies.</p>
         <h3>Examples</h3>
         <p><b>Example 1:</b></p>
-        <pre><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
+        <pre id="eg1"><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
 <code class="hljs language-python">import cgi</code>
 <code class="hljs language-python">import cgitb</code>
 <code class="hljs language-python">cgitb.enable()</code>
@@ -155,18 +208,18 @@ code:before{
 <code class="hljs language-python">print(f"&lt;html&gt;&lt;body&gt;&lt;h1&gt;Hello, {name}!&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;")</code>
 </pre>
         <ol>
-            <li>Use UV to run the script</li>
-            <li>Import cgi for handling form data</li>
-            <li>Import cgitb for debugging support</li>
-            <li>Enable cgitb to display errors in the browser</li>
-            <li>Retrieve POST and GET parameters from the form data</li>
-            <li>Retrieve the 'name' parameter from the form data (works for GET and POST, defaults to "World" if not provided)</li>
-            <li>Print the necessary HTTP headers</li>
-            <li>Output a blank line to separate headers from the body</li>
-            <li>Output a simple HTML page with a personalized greeting</li>
+            <li data-eg="1" data-line="1">Use UV to run the script</li>
+            <li data-eg="1" data-line="2">Import cgi for handling form data</li>
+            <li data-eg="1" data-line="3">Import cgitb for debugging support</li>
+            <li data-eg="1" data-line="4">Enable cgitb to display errors in the browser</li>
+            <li data-eg="1" data-line="5">Retrieve POST and GET parameters from the form data</li>
+            <li data-eg="1" data-line="6">Retrieve the 'name' parameter from the form data (works for GET and POST, defaults to "World" if not provided)</li>
+            <li data-eg="1" data-line="7">Print the necessary HTTP headers</li>
+            <li data-eg="1" data-line="8">Output a blank line to separate headers from the body</li>
+            <li data-eg="1" data-line="9">Output a simple HTML page with a personalized greeting</li>
         </ol>
         <p><b>Example 2:</b></p>
-        <pre><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
+        <pre id="eg2"><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
 <code class="hljs language-python"># /// script</code>
 <code class="hljs language-python"># dependencies = [</code>
 <code class="hljs language-python">#   "youtube_transcript_api"</code>
@@ -187,18 +240,18 @@ code:before{
 <code class="hljs language-python">    print("Call this script with ?v=<video_id> to download the video transcript")</code>
 </pre>
         <ol>
-            <li>Use UV to run the script</li>
-            <li>Specify the youtube_transcript_api dependency in the script header</li>
-            <li value="7">Import the YouTubeTranscriptApi class from the youtube_transcript_api package</li>
-            <li>Import cgi for handling form data</li>
-            <li>Import cgitb for debugging support</li>
-            <li>Enable cgitb to display errors in the browser</li>
-            <li>Retrieve POST and GET parameters from the form data</li>
-            <li>Retrieve the 'v' parameter from the form data (video ID)</li>
-            <li>Print the necessary HTTP headers</li>
-            <li>Output a blank line to separate headers from the body</li>
-            <li>If a video ID is provided, fetch and print the transcript using the YouTubeTranscriptApi</li>
-            <li value="18">If no video ID is provided, print a message indicating how to use the script</li>
+            <li data-eg="2" data-line="1">Use UV to run the script</li>
+            <li data-eg="2" data-line="2-6">Specify the youtube_transcript_api dependency in the script header</li>
+            <li data-eg="2" data-line="7" value="7">Import the YouTubeTranscriptApi class from the youtube_transcript_api package</li>
+            <li data-eg="2" data-line="8">Import cgi for handling form data</li>
+            <li data-eg="2" data-line="9">Import cgitb for debugging support</li>
+            <li data-eg="2" data-line="10">Enable cgitb to display errors in the browser</li>
+            <li data-eg="2" data-line="11">Retrieve POST and GET parameters from the form data</li>
+            <li data-eg="2" data-line="12">Retrieve the 'v' parameter from the form data (video ID)</li>
+            <li data-eg="2" data-line="13">Print the necessary HTTP headers</li>
+            <li data-eg="2" data-line="14">Output a blank line to separate headers from the body</li>
+            <li data-eg="2" data-line="15-17">If a video ID is provided, fetch and print the transcript using the YouTubeTranscriptApi</li>
+            <li data-eg="2" data-line="18-19" value="18">If no video ID is provided, print a message indicating how to use the script</li>
         </ol>
         <h3>Contact</h3>
         <p>For support or inquiries, please post on GitHub</p>
