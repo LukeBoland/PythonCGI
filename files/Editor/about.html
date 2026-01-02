@@ -139,7 +139,7 @@ $(document).ready(function() {
                 // Mouse enter
                 $("#eg" + eg + " code").each(function() {
                     var codeLine = $(this).text();
-                    var codeLineNum = $(this).index() + 1;
+                    var codeLineNum = $(this).index();
                     if (line.toString().includes("-")) {
                         // Range of lines
                         var parts = line.toString().split("-");
@@ -159,7 +159,7 @@ $(document).ready(function() {
                 // Mouse leave
                 $("#eg" + eg + " code").each(function() {
                     var codeLine = $(this).text();
-                    var codeLineNum = $(this).index() + 1;
+                    var codeLineNum = $(this).index();
                     if (line.toString().includes("-")) {
                         // Range of lines
                         var parts = line.toString().split("-");
