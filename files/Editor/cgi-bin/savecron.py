@@ -24,7 +24,6 @@ print("Content-Type: text/html\n")
 from crontab import CronTab
 cron = CronTab(user='root')
 print("Content-Type: text/plain\n")
-print("Received data - jobID: {}, schedule: {}, command: {}, comment: {}".format(jobID, schedule, command, comment))
 if jobID:
     # Edit existing job
     for job in cron:

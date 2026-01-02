@@ -15,7 +15,7 @@ cgitb.enable()  # Enable debugging
 form = cgi.FieldStorage()
 jobID = form.getvalue("jobID", "")
 
-print("Content-Type: text/html\n")
+print("Content-Type: text/plain\n")
 
 from crontab import CronTab
 cron = CronTab(user='root')

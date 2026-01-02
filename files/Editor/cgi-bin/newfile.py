@@ -9,7 +9,7 @@ cgitb.enable()  # Enable debugging
 
 form = cgi.FieldStorage()
 filename = form.getvalue("filename")
-
+print("Content-Type: application/json\n")
 if filename:
     try:
         files_dir = os.path.join(os.path.dirname(__file__), 'scripts')
@@ -22,14 +22,8 @@ if filename:
             f.write("#   \"rich\",\n")
             f.write("# ]\n")
             f.write("# ///\n")
-        print("Content-Type: application/json")
-        print()
         print(json.dumps({"success": True}))
     except Exception as e:
-        print("Content-Type: application/json")
-        print()
         print(json.dumps({"success": False, "error": str(e)}))
 else:
-    print("Content-Type: application/json")
-    print()
     print(json.dumps({"success": False, "error": "No filename provided"}))
