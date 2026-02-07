@@ -706,7 +706,7 @@ class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return None
-            for index in "index.html", "index.htm":
+            for index in "index.py", "index.html", "index.htm": # index.py added by Luke Boland 2026-02-07
                 index = os.path.join(path, index)
                 if os.path.isfile(index):
                     path = index
