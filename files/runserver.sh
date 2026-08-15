@@ -1,4 +1,12 @@
 #!/bin/bash
+if [ ! -d "/var/www/html/cgi-bin/scripts" ]; then
+    echo "First time setup detected. Preparing environment..."
+    mkdir -p /var/www/html/cgi-bin/scripts
+    cp -r /app/staging/* /var/www/html/
+    chmod +x /var/www/html/cgi-bin/*.py
+    ln -s /var/spool/cron/crontabs/root /var/www/html/cgi-bin/scripts/cron.tab
+    mkdir -p /var/www/html/logs
+fi
 echo "Starting cron service..."
 service cron start
 echo "#############################################################"
