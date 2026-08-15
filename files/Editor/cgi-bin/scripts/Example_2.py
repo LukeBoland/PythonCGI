@@ -10,7 +10,7 @@ import cgitb
 cgitb.enable()
 form = cgi.FieldStorage()
 video_id = form.getvalue("v")
-print("Content-Type: text/plain")
+print("Content-Type: text/plain\n")
 print()
 if video_id:
     ytt_api = YouTubeTranscriptApi()
