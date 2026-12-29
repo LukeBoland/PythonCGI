@@ -1,14 +1,7 @@
-#!/usr/bin/env -S uv run --script
-
-# /// script
-# dependencies = [
-#   "python-crontab",
-# ]
-# ///
+#!/usr/bin/python3
 
 import cgi
 import cgitb
-import json
 
 cgitb.enable()  # Enable debugging
 
@@ -18,12 +11,13 @@ jobID = form.getvalue("jobID", "")
 print("Content-Type: text/plain\n")
 
 from crontab import CronTab
-cron = CronTab(user='root')
+import crontools
+cron = CronTab(user=True)
 
-for job in cron:
-    comment_json = json.loads(job.comment.replace("\\r", ""))
-    if jobID == comment_json["jobID"]:
-        job.enable(not job.is_enabled())
-        cron.write()
-        print("Job is enabled: " + str(job.is_enabled()) + "<br />\n")
-        break
+job = crontools.find_job(cron, jobID)
+if job:
+    job.enable(not job.is_enabled())
+    crontools.save(cron)
+    print("Job is enabled: " + str(job.is_enabled()) + "<br />\n")
+else:
+    print("Error: job not found")

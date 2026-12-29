@@ -5,7 +5,9 @@
     <meta http-equiv="Cache-Control" content="no-cache">
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Cron Editor - PythonCGI</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="session.js"></script>
     <script src="https://code.jquery.com/ui/1.14.1/jquery-ui.js"></script>
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css">
     <script>
@@ -88,24 +90,24 @@
                             if(job.enabled) {
                                 row = `<tr>
                                     <td>Yes</td>
-                                    <td>${job.schedule}</td>
-                                    <td>${job.command}</td>
-                                    <td>${commentObj["comment"]}</td>
-                                    <td>${commentObj["created"]}</td>
-                                    <td>${commentObj["edited"]}</td>
-                                    <td><button onclick="toggleJob('${commentObj["jobID"]}')" class="btn primary">Disable</button> <button class="btn primary" onclick="editJob($(this).parent().parent(), '${commentObj["jobID"]}')">Edit</button> <button class="btn primary" onclick="deleteJob('${commentObj["jobID"]}')">Delete</button></td>
+                                    <td>${escapeHtml(job.schedule)}</td>
+                                    <td>${escapeHtml(job.command)}</td>
+                                    <td>${escapeHtml(commentObj["comment"])}</td>
+                                    <td>${escapeHtml(commentObj["created"])}</td>
+                                    <td>${escapeHtml(commentObj["edited"])}</td>
+                                    <td>${commentObj["jobID"] ? `<button onclick="toggleJob('${escapeHtml(commentObj["jobID"])}')" class="btn primary">Disable</button> <button class="btn primary" onclick="editJob($(this).parent().parent(), '${escapeHtml(commentObj["jobID"])}')">Edit</button> <button class="btn primary" onclick="deleteJob('${escapeHtml(commentObj["jobID"])}')">Delete</button>` : 'Edit in cron.tab'}</td>
                                 </tr>`; 
                             }
                             else
                             {
                                 row = `<tr>
                                     <td>No</td>
-                                    <td>${job.schedule}</td>
-                                    <td><s>${job.command}</s></td>
-                                    <td><s>${commentObj["comment"]}</s></td>
-                                    <td><s>${commentObj["created"]}</s></td>
-                                    <td><s>${commentObj["edited"]}</s></td>
-                                    <td><button onclick="toggleJob('${commentObj["jobID"]}')" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent(), '${commentObj["jobID"]}')">Edit</button> <button class="btn primary" onclick="deleteJob('${commentObj["jobID"]}')">Delete</button></td>
+                                    <td>${escapeHtml(job.schedule)}</td>
+                                    <td><s>${escapeHtml(job.command)}</s></td>
+                                    <td><s>${escapeHtml(commentObj["comment"])}</s></td>
+                                    <td><s>${escapeHtml(commentObj["created"])}</s></td>
+                                    <td><s>${escapeHtml(commentObj["edited"])}</s></td>
+                                    <td>${commentObj["jobID"] ? `<button onclick="toggleJob('${escapeHtml(commentObj["jobID"])}')" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent(), '${escapeHtml(commentObj["jobID"])}')">Edit</button> <button class="btn primary" onclick="deleteJob('${escapeHtml(commentObj["jobID"])}')">Delete</button>` : 'Edit in cron.tab'}</td>
                                 </tr>`; 
                             }                            
                             $('#jobs').append(row);
@@ -142,25 +144,22 @@
                 $("#month").val(parts[3]);
                 $("#dayOfWeek").val(parts[4]);
             }
-            // Command parsing
-            if (command.startsWith("curl")) {
+            // Command parsing; anything not built by buildCommand() is a custom command
+            const curlMatch = command.match(/^curl -fsS .*'http:\/\/localhost:8000\/cgi-bin\/scripts\/([^'?]+)(?:\?args=([^']*))?'$/);
+            const shellMatch = command.match(/^'\/var\/www\/html\/(cgi-bin\/scripts\/[^']+)'(?: (.*))?$/);
+            if (curlMatch) {
                 $("#method").val("curl");
-                const urlMatch = command.match(/curl\s+'([^']+)'/);
-                if (urlMatch) {
-                    const url = new URL(urlMatch[1]);
-                    const scriptPath = url.pathname.replace('/cgi-bin/scripts/', '');
-                    $("#script").val('cgi-bin/scripts/' + scriptPath);
-                    const args = url.searchParams.get('args') || '';
-                    $("#arguments").val(args);
-                }
-            } else {
+                $("#script").val("cgi-bin/scripts/" + decodeURIComponent(curlMatch[1]));
+                $("#arguments").val(decodeURIComponent(curlMatch[2] || ""));
+            } else if (shellMatch) {
                 $("#method").val("shell");
-                const cmdParts = command.split(" ");
-                const scriptPath = cmdParts[0];
-                $("#script").val(scriptPath);
-                const args = cmdParts.slice(1).join(" ");
-                $("#arguments").val(args);
+                $("#script").val(shellMatch[1]);
+                $("#arguments").val(shellMatch[2] || "");
+            } else {
+                $("#method").val("custom");
+                $("#arguments").val(command);
             }
+            checkMethod();
             $("#comment").val(comment);
             $("#created").val(created);
             $("#edited").val(edited);
@@ -221,6 +220,29 @@
                 saveJob("");
             }
         }
+        function checkMethod() {
+            $("#script").prop("disabled", $("#method").val() == "custom");
+        }
+        // encodeURIComponent leaves ' alone, which would end the shell quoting
+        const urlArg = (text) => encodeURIComponent(text).replace(/'/g, "%27");
+        function buildCommand() {
+            const method = $("#method").val();
+            const args = $("#arguments").val().trim();
+            if (method == "custom") {
+                return args;
+            }
+            const script = $("#script").val();
+            if (!script) {
+                return "";
+            }
+            if (method == "shell") {
+                // Cron starts in the home directory, so the path must be absolute
+                return "'/var/www/html/" + script.replace(/'/g, "'\\''") + "'" + (args ? " " + args : "");
+            }
+            // Runs inside the container, so always port 8000. The header file lets it past security codes.
+            return "curl -fsS --retry 5 --retry-connrefused -H @/home/pycgi/.cron-header 'http://localhost:8000/cgi-bin/scripts/" +
+                urlArg(script.replace("cgi-bin/scripts/", "")) + (args ? "?args=" + urlArg(args) : "") + "'";
+        }
         function saveJob(jobID) {
             const schedule =  ($("input[name='timing'][value='basic']").prop("checked") ? $("#basicTiming").val() : 
                 $("#minute").val() + " " + 
@@ -228,14 +250,7 @@
                 $("#dayOfMonth").val() + " " + 
                 $("#month").val() + " " + 
                 $("#dayOfWeek").val());
-            const command =  $("#method").val() + " " + 
-                ($("#method").val() == "shell" ? 
-                    $("#script").val() + 
-                    ( $("#arguments").val().trim() !== "" ? " " + $("#arguments").val().trim() : "" ) 
-                    : 
-                    "curl '" + window.location.origin + "/cgi-bin/scripts/" + $("#script").val().replace("cgi-bin/scripts/", "") + 
-                    ( $("#arguments").val().trim() !== "" ? "?args=" + encodeURIComponent($("#arguments").val().trim()) : "" ) + "'"
-                );
+            const command = buildCommand();
             const comment =  $("#comment").val();
 
             console.log("Saving job:", {
@@ -255,6 +270,10 @@
                 },
                 success: function(response) {
                     console.log('Save response:', response);
+                    if (response.startsWith("Error")) {
+                        alert(response);
+                        return;
+                    }
                     // Reload cron jobs
                     $('#jobs tr:not(:first)').remove(); // Clear existing rows except header
                     loadCronJobs();
@@ -405,9 +424,10 @@ th {
             <br />
             <div>
                 <label for="method">Method:</label>
-                    <select id="method">
+                    <select id="method" onchange="checkMethod()">
                         <option value="shell">Shell</option>
                         <option value="curl">Webserver</option>
+                        <option value="custom">Custom command (type it under Arguments)</option>
                     </select>
                 </label>
                 <br /><br />
@@ -433,7 +453,7 @@ th {
             </div>
             <br />
             <input type="hidden" id="jobID" value="" />
-            <button type="reset" class="btn primary" onclick="checkBasic('basic')">Reset</button> <button type="button" class="btn primary" onclick="presave()">Save Cron Job</button>
+            <button type="reset" class="btn primary" onclick="checkBasic('basic'); $('#jobID').val(''); $('#script').prop('disabled', false)">Reset</button> <button type="button" class="btn primary" onclick="presave()">Save Cron Job</button>
         </fieldset>
     </form>
     <hr />

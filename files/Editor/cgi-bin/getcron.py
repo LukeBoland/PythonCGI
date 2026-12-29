@@ -1,10 +1,4 @@
-#!/usr/bin/env -S uv run --script
-
-# /// script
-# dependencies = [
-#   "python-crontab",
-# ]
-# ///
+#!/usr/bin/python3
 
 import cgitb
 from crontab import CronTab
@@ -12,7 +6,7 @@ import json
 
 cgitb.enable()  # Enable debugging
 
-cron = CronTab(user='root')
+cron = CronTab(user=True)
 cron_entries = []
 for job in cron:
     cron_entries.append({

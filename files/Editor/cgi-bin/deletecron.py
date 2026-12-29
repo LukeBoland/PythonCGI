@@ -1,14 +1,7 @@
-#!/usr/bin/env -S uv run --script
-
-# /// script
-# dependencies = [
-#   "python-crontab",
-# ]
-# ///
+#!/usr/bin/python3
 
 import cgi
 import cgitb
-import json
 
 cgitb.enable()  # Enable debugging
 
@@ -18,12 +11,13 @@ jobID = form.getvalue("jobID", "")
 print("Content-Type: text/plain\n")
 
 from crontab import CronTab
-cron = CronTab(user='root')
+import crontools
+cron = CronTab(user=True)
 
-for job in cron:
-    comment_json = json.loads(job.comment.replace("\\r", ""))
-    if jobID == comment_json["jobID"]:
-        cron.remove(job)
-        cron.write()
-        print("Job deleted")
-        break
+job = crontools.find_job(cron, jobID)
+if job:
+    cron.remove(job)
+    crontools.save(cron)
+    print("Job deleted")
+else:
+    print("Error: job not found")

@@ -1,10 +1,4 @@
-#!/usr/bin/env -S uv run --script
-
-# /// script
-# dependencies = [
-#   "python-crontab",
-# ]
-# ///
+#!/usr/bin/python3
 
 import cgi
 import cgitb
@@ -20,24 +14,28 @@ schedule = form.getvalue("schedule", "")
 command = form.getvalue("command", "")
 comment = form.getvalue("comment", "")
 
-print("Content-Type: text/html\n")
-from crontab import CronTab
-cron = CronTab(user='root')
 print("Content-Type: text/plain\n")
-if jobID:
+from crontab import CronTab, CronSlices
+import crontools
+cron = CronTab(user=True)
+job = crontools.find_job(cron, jobID)
+if not CronSlices.is_valid(schedule):
+    print("Error: invalid schedule")
+elif not command.strip():
+    print("Error: no command given")
+elif jobID and not job:
+    print("Error: job not found")
+elif job:
     # Edit existing job
-    for job in cron:
-        comment_json = json.loads(job.comment.replace("\\r", ""))
-        if jobID == comment_json["jobID"]:
-            job.setall(schedule)
-            job.set_command(command)
+    job.setall(schedule)
+    job.set_command(command)
 
-            comment_json["comment"] = comment
-            comment_json["edited"] = datetime.today().strftime('%Y-%m-%d')
-            job.set_comment(json.dumps(comment_json))
-            cron.write()
-            print("Job updated<br />\n")
-            break
+    comment_json = crontools.job_info(job)
+    comment_json["comment"] = comment
+    comment_json["edited"] = datetime.today().strftime('%Y-%m-%d')
+    job.set_comment(json.dumps(comment_json))
+    crontools.save(cron)
+    print("Job updated<br />\n")
 else:
     # Create new job
     new_job = cron.new(command=command)
@@ -54,5 +52,5 @@ else:
         "edited": ""
     }
     new_job.set_comment(json.dumps(comment_json))
-    cron.write()
+    crontools.save(cron)
     print("Job created with ID: " + jobID + "<br />\n")
