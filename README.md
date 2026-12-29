@@ -6,6 +6,7 @@
 [![Docker pulls](https://img.shields.io/docker/pulls/bolandl/pythoncgi?logo=docker)](https://hub.docker.com/r/bolandl/pythoncgi)
 [![Image size](https://img.shields.io/docker/image-size/bolandl/pythoncgi/latest?logo=docker)](https://hub.docker.com/r/bolandl/pythoncgi)
 [![Last commit](https://img.shields.io/github/last-commit/LukeBoland/PythonCGI)](https://github.com/LukeBoland/PythonCGI/commits/master)
+[![License: MIT](https://img.shields.io/github/license/LukeBoland/PythonCGI)](LICENSE)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
 ![Debian 13](https://img.shields.io/badge/debian-13-A81D33?logo=debian)
 
