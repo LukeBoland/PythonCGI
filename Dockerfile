@@ -53,7 +53,7 @@ COPY files/Editor/       /app/staging
 
 # 5) CHMOD the scripts to be executable (logrotate ignores group-writable config),
 #    and fingerprint the files so that runserver.sh can tell when a volume needs updating
-RUN chmod +x /usr/share/misc/runserver.sh /usr/bin/pycgi-get && \
+RUN chmod +x /usr/share/misc/runserver.sh /usr/bin/pycgi-get /app/staging/cgi-bin/scripts/*.py && \
     chmod 644 /etc/logrotate.d/pycgi && \
     cd /app/staging && find . -type f -exec sha256sum {} + | sort > /app/version
 

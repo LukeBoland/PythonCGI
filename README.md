@@ -1,4 +1,13 @@
+<img src="files/Editor/favicon.svg" width="96" alt="">
+
 # PythonCGI
+
+[![Build and test](https://github.com/LukeBoland/PythonCGI/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/LukeBoland/PythonCGI/actions/workflows/test.yml)
+[![Docker pulls](https://img.shields.io/docker/pulls/bolandl/pythoncgi?logo=docker)](https://hub.docker.com/r/bolandl/pythoncgi)
+[![Image size](https://img.shields.io/docker/image-size/bolandl/pythoncgi/latest?logo=docker)](https://hub.docker.com/r/bolandl/pythoncgi)
+[![Last commit](https://img.shields.io/github/last-commit/LukeBoland/PythonCGI)](https://github.com/LukeBoland/PythonCGI/commits/master)
+![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)
+![Debian 13](https://img.shields.io/badge/debian-13-A81D33?logo=debian)
 
 A Docker image for writing, scheduling and running Python CGI scripts from the browser. Scripts run with [uv](https://docs.astral.sh/uv/), which installs the dependencies each script lists.
 
@@ -96,4 +105,4 @@ Scripts with dependencies need it the first time they run. The management pages 
 
 ## Test
 
-`bash test.sh` builds the image and checks it end to end. It takes about a minute, uses port 18765, and removes what it created.
+`bash test.sh` builds the image and checks it end to end. It takes about a minute, uses port 18765, and removes what it created. GitHub also runs it on every push to `master` and every pull request.

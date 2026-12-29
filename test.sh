@@ -89,6 +89,7 @@ with open('/tmp/ran', 'a') as out:
 P
 chmod 755 $S/probe.py; chown pycgi $S/probe.py"
 uid=$(in_c 'id -u pycgi')
+check "example script runs" "$(curl -s "$B/cgi-bin/scripts/Example_1.py?name=Test")" "Hello, Test!"
 check "uv script with a dependency, not root" "$(curl -s -m 60 $B/cgi-bin/scripts/probe.py)" "user $uid home /home/pycgi"
 check "no server process is root" "$(in_c 'for p in /proc/[0-9]*; do grep -qa http.server $p/cmdline && stat -c %U $p; done | sort -u')" "pycgi"
 
