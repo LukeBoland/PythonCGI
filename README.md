@@ -106,3 +106,9 @@ Scripts with dependencies need it the first time they run. The management pages 
 ## Test
 
 `bash test.sh` builds the image and checks it end to end. It takes about a minute, uses port 18765, and removes what it created. GitHub also runs it on every push to `master` and every pull request.
+
+## License
+
+[MIT](LICENSE), except [files/server.py](files/server.py). That is a modified copy of `http/server.py` from Python 3.13, Copyright (c) Python Software Foundation, under the [Python license](files/server.py.LICENSE.txt). The changes add logins, security codes and a private data folder, and change how CGI scripts are started and how their output and status are sent.
+
+The Docker image also contains Debian packages and uv, which have their own licenses.
