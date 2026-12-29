@@ -5,13 +5,15 @@ WEB=/var/www/html
 DATA=$WEB/.pycgi
 CRONTAB=$WEB/cgi-bin/scripts/cron.tab
 
+same() { [ "$(sha256sum < "$1")" = "$(sha256sum < "$2")" ]; } 2>/dev/null
+
 # Copy new and changed files from the image to the volume. Files in
 # cgi-bin/scripts belong to the user and are never overwritten; any other
 # file that differs is backed up first.
 copy_new_files() (
     cd /app/staging || exit 1
     find . -type f -print0 | while IFS= read -r -d '' f; do
-        cmp -s "$f" "$WEB/$f" && continue
+        same "$f" "$WEB/$f" && continue
         if [ -e "$WEB/$f" ]; then
             [[ $f == ./cgi-bin/scripts/* ]] && continue
             mkdir -p "$DATA/backup/$(dirname "$f")" && cp "$WEB/$f" "$DATA/backup/$f" || exit 1
@@ -23,7 +25,7 @@ copy_new_files() (
 
 prepare() {
     mkdir -p $WEB/cgi-bin/scripts $WEB/logs $DATA
-    if ! cmp -s /app/version $DATA/version; then
+    if ! same /app/version $DATA/version; then
         echo "New image version detected. Copying files..."
         if copy_new_files; then
             cp /app/version $DATA/version
@@ -36,6 +38,8 @@ prepare() {
     # Older images left a link to a crontab inside the container here
     [ -L $CRONTAB ] && rm $CRONTAB
     [ -e $CRONTAB ] || cp /app/cron.tab $CRONTAB
+    # Webserver jobs saved by the first version with a login used curl
+    sed -i 's|curl -fsS --retry 5 --retry-connrefused -H @/home/pycgi/.cron-header |pycgi-get |' $CRONTAB
     echo "Loading cron jobs..."
     if ! crontab $CRONTAB; then
         echo "ERROR: cron.tab is invalid, no jobs loaded. Kept a copy as cron.tab.invalid"

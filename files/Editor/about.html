@@ -220,7 +220,8 @@ $(document).ready(function() {
         <ul>
             <li><b>Enable it first:</b> a new script is disabled. Press Enable next to its name before opening its URL.</li>
             <li><b>Default page:</b> <a href="/cgi-bin/scripts/">/cgi-bin/scripts/</a> runs <i>index.py</i>.</li>
-            <li><b>Form data:</b> use the packages cgi and cgitb to access GET and POST vars, and for debugging. They are part of Python 3.11, which scripts use by default. A script that asks for Python 3.13 or newer must list <i>legacy-cgi</i> as a dependency to use them.</li>
+            <li><b>Form data:</b> use the packages cgi and cgitb to access GET and POST vars, and for debugging. They are included with Python 3.13, which scripts use by default. A script that asks for another version from 3.13 on must list <i>legacy-cgi</i> as a dependency to use them.</li>
+            <li><b>Other programs:</b> curl, wget, tar, diff, nano, Perl and apt are not included. To request web pages, use a Python package such as <i>requests</i>.</li>
             <li><b>Status codes:</b> print a header such as <i>Status: 404 Not Found</i> to change the default 200. A script that prints nothing returns 500.</li>
             <li><b>Safety:</b> your scripts share this site's address, so escape any input they print as HTML (see Example 1). They run as the user <i>pycgi</i>, not root.</li>
         </ul>

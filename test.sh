@@ -98,9 +98,11 @@ check "scripts cannot see the password" "$(curl -s -u :s3cret $P)" "password vis
 
 # Commands exactly as cron.html builds them
 in_c 'rm -f /tmp/ran'
-CURL="curl -fsS --retry 5 --retry-connrefused -H @/home/pycgi/.cron-header 'http://localhost:8000/cgi-bin/scripts/probe.py?args="
+CURL="pycgi-get 'http://localhost:8000/cgi-bin/scripts/probe.py?args="
+OLDCURL="curl -fsS --retry 5 --retry-connrefused -H @/home/pycgi/.cron-header 'http://localhost:8000/cgi-bin/scripts/probe.py?args=old'"
 check "add shell job" "$(add_job '* * * * *' "'$S/probe.py' via-shell" one)" "Job created"
 check "add webserver job" "$(add_job '* * * * *' "${CURL}via%20curl'" two)" "Job created"
+check "add job in the old curl form" "$(add_job '@yearly' "$OLDCURL" four)" "Job created"
 check "add boot job" "$(add_job '@reboot' "${CURL}at%20boot'" three)" "Job created"
 check "bad schedule reported" "$(add_job 'x y' true bad)" "Error"
 as_user "(crontab -l; echo '0 0 1 1 * true') | crontab -"
@@ -134,15 +136,25 @@ check "script sets status" "$out" "418 Teapot"
 check "script keeps other headers" "$out" "X-A: b"
 check "script body untouched" "$out" "Status: 200 kept"
 check "crashed script is 500" "$(status "$R?empty")" "500"
+in_c "echo 'no shebang' > $S/bad.py; chmod 755 $S/bad.py"
+check "script that cannot start is 500" "$(status $B/cgi-bin/scripts/bad.py)" "500"
+for i in $(seq 30); do curl -s "$B/cgi-bin/scripts/r.sh?big" | wc -c & done | sort | uniq -c > /tmp/pycgi-parallel.$$
+check "30 requests at once" "$(cat /tmp/pycgi-parallel.$$)" "30 5000000"; rm -f /tmp/pycgi-parallel.$$
+check "no zombie processes" "[$(in_c 'cat /proc/[0-9]*/stat 2>/dev/null | grep -c ") Z "')]" "[0]"
 check "background process does not hang request" "$(curl -s -m 5 "$R?background" && echo ' done')" "started done"
 check "output streams" "$(curl -s -N -m 2 "$R?stream")" "first"
 check "large output complete" "$(curl -s "$R?big" | wc -c)" "5000000"
 in_c 'head -c 11000000 /dev/zero > /var/www/html/logs/big.log; chown pycgi /var/www/html/logs/big.log; /etc/cron.daily/logrotate'
 curl -s $B/cgi-bin/scripts/Example_1.py >/dev/null
-check "no cgi warnings in the log" "[$(in_c 'grep -c "is deprecated" /var/www/html/logs/server.log')]" "[0]"
+check "no cgi warnings in the log" "[$(in_c 'grep -ci "deprecat" /var/www/html/logs/server.log')]" "[0]"
 check "no cgi warnings from cron" "[$(docker exec -u pycgi -e PATH=/usr/bin:/bin $N $S/Example_1.py 2>&1 | grep -c deprecated)]" "[0]"
-check "other warnings still shown" "$(in_c 'python3 -W default -c "import imp" 2>&1')" "imp module is deprecated"
+check "other warnings still shown" "$(in_c 'python3 -W default -c "import warnings; warnings.warn(1*str(7), DeprecationWarning)" 2>&1')" "DeprecationWarning: 7"
 check "big log rotated" "$(in_c 'stat -c %s /var/www/html/logs/big.log /var/www/html/logs/big.log.1' | tr '\n' ' ')" "0 11000000"
+check "cron token stays inside" "$(as_user "pycgi-get http://example.com/ 2>&1")" "only calls"
+check "no unneeded programs" "[$(in_c 'command -v curl wget perl apt tar openssl passwd')]" "[]"
+check "no broken libraries" "[$(in_c 'find /usr/bin /usr/sbin /usr/lib -type f \( -perm /111 -o -name "*.so*" \) -exec ldd {} + 2>/dev/null | grep "not found" | sort -u')]" "[]"
+check "Python modules load" "$(in_c 'python3 -c "import sqlite3, ssl, pyexpat, ctypes, lzma, bz2, zoneinfo, readline; print(1)"')" "1"
+check "compiled package loads" "$(as_user 'uv run --no-project --with ujson python -c "import ujson; print(ujson.dumps([7]))" 2>&1')" "[7]"
 check "health check" "$(admin $B/cgi-bin/healthcheck.py)" "cron is running"
 for _ in $(seq 75); do [ "$(in_c 'grep -c via /tmp/ran 2>/dev/null')" -ge 2 ] 2>/dev/null && break; sleep 1; done
 check "shell job ran" "$(in_c 'cat /tmp/ran')" "via-shell"
@@ -151,6 +163,7 @@ check "webserver job ran past the code" "$(in_c 'cat /tmp/ran')" "via curl"
 in_c "echo USER_EDIT > /var/www/html/logs.html"
 start
 jobs=$(in_c 'crontab -u pycgi -l')
+check "old curl job converted" "$jobs" "@yearly pycgi-get 'http://localhost:8000/cgi-bin/scripts/probe.py?args=old'"
 check "jobs survive recreation" "$jobs" "via-shell"
 check "disabled job stays disabled" "$jobs" '# * * * * * echo "Yo mama"'
 check "code survives recreation" "$(status $P)" "401"
@@ -169,7 +182,11 @@ check "script open again" "$(status $P)" "200"
 
 docker rm -f $N >/dev/null
 docker run -d --name $N --network none -e PYCGI_PASSWORD=x $I >/dev/null; sleep 3
-check "editor and cron work offline" "$(in_c 'c=$(curl -si -d password=x localhost:8000/cgi-bin/login.py | sed -n "s/^Set-Cookie: \([^;]*\).*/\1/p"); curl -s -b "$c" localhost:8000/cgi-bin/getcron.py')" "843275j"
+check "editor and cron work offline" "$(docker exec $N python3 -c "
+import urllib.request as u
+o = u.build_opener(u.HTTPCookieProcessor())
+o.open('http://localhost:8000/cgi-bin/login.py', b'password=x').read()
+print(o.open('http://localhost:8000/cgi-bin/getcron.py').read().decode())")" "843275j"
 
 [ $fails = 0 ] && echo "All checks passed"
 exit $fails

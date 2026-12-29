@@ -83,6 +83,10 @@ At the next start, new and changed management pages are copied to the volume, an
 
 If the build stops at the `server.py` checksum, Debian has changed its version of that file. The Dockerfile explains what to do.
 
+**From a version with Debian 12:** scripts now run on Python 3.13 instead of 3.11, and `curl`, `wget`, `tar`, `diff`, `nano`, Perl and `apt` are no longer included, because most of them brought in known vulnerabilities. Webserver cron jobs are converted automatically. Change your own scripts and custom cron commands if they call those programs. To run a script on the old version, add `# requires-python = "==3.11.*"` to its header.
+
+The image has no package manager, so you cannot install Debian packages in it or in an image based on it. If your scripts need one, add it to the install list in the [Dockerfile](Dockerfile) and build your own image. Python packages are not affected: uv still downloads those.
+
 ## Internet access
 
 Scripts with dependencies need it the first time they run. The management pages load jQuery and the code editor from public CDNs.

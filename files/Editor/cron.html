@@ -145,7 +145,7 @@
                 $("#dayOfWeek").val(parts[4]);
             }
             // Command parsing; anything not built by buildCommand() is a custom command
-            const curlMatch = command.match(/^curl -fsS .*'http:\/\/localhost:8000\/cgi-bin\/scripts\/([^'?]+)(?:\?args=([^']*))?'$/);
+            const curlMatch = command.match(/^pycgi-get 'http:\/\/localhost:8000\/cgi-bin\/scripts\/([^'?]+)(?:\?args=([^']*))?'$/);
             const shellMatch = command.match(/^'\/var\/www\/html\/(cgi-bin\/scripts\/[^']+)'(?: (.*))?$/);
             if (curlMatch) {
                 $("#method").val("curl");
@@ -239,8 +239,8 @@
                 // Cron starts in the home directory, so the path must be absolute
                 return "'/var/www/html/" + script.replace(/'/g, "'\\''") + "'" + (args ? " " + args : "");
             }
-            // Runs inside the container, so always port 8000. The header file lets it past security codes.
-            return "curl -fsS --retry 5 --retry-connrefused -H @/home/pycgi/.cron-header 'http://localhost:8000/cgi-bin/scripts/" +
+            // Runs inside the container, so always port 8000. pycgi-get gets past security codes.
+            return "pycgi-get 'http://localhost:8000/cgi-bin/scripts/" +
                 urlArg(script.replace("cgi-bin/scripts/", "")) + (args ? "?args=" + urlArg(args) : "") + "'";
         }
         function saveJob(jobID) {
