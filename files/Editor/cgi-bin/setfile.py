@@ -1,20 +1,21 @@
-#!/usr/bin/env -S uv run --script
+#!/usr/bin/python3
 
 import os
 import cgi
 import cgitb
+import scriptfiles
 
 cgitb.enable()  # Enable debugging
 
 form = cgi.FieldStorage()
-filename = form.getvalue("filename")
-action = form.getvalue("action")
-print("Content-Type: text/plain\n")
-if filename and action and os.path.isfile(os.path.join(os.path.dirname(__file__), 'scripts', filename)) and action in ['enable', 'disable']:
-    if action == 'enable':
-        os.chmod(os.path.join(os.path.dirname(__file__), 'scripts', filename), 0o755)
-    elif action == 'disable':
-        os.chmod(os.path.join(os.path.dirname(__file__), 'scripts', filename), 0o644)
+file_path = scriptfiles.path_for(form.getvalue("filename"), ".py")
+modes = {"enable": 0o755, "disable": 0o644}
+mode = modes.get(form.getvalue("action"))
+if file_path and mode and os.path.isfile(file_path):
+    os.chmod(file_path, mode)
+    print("Content-Type: text/plain\n")
     print("OK")
 else:
+    print("Status: 400 Bad Request")
+    print("Content-Type: text/plain\n")
     print("Invalid request.")

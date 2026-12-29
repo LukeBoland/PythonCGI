@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache">
     <title>Welcome to PythonCGI</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="session.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.43.3/ace.min.js" integrity="sha512-BHJlu9vUXVrcxhRwbBdNv3uTsbscp8pp3LJ5z/sw9nBJUegkNlkcZnvODRgynJWhXMCsVUGZlFuzTrr5I2X3sQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
 .left-col {
@@ -212,7 +214,23 @@ function EditFile(filename) {
         data: { filename: filename },
         success: function(data) {
             $(".main").empty();
-            $(".main").html("<div><h3>Editing: " + filename + "</h3></div><div id='editor' style='width: 100%; height: calc(100% - 100px); border: 1px solid black;'></div><span class='script_link'>Script URL: <a target='_blank' href='" + window.location.href.replace('index.html', '') + "cgi-bin/scripts/" + filename + "'>" + window.location.href.replace('index.html', '') + "cgi-bin/scripts/" + filename + "</a></span><button id='saveBtn'>Save</button>");
+            $(".main").html("<div><h3>Editing: " + filename + "</h3></div><div id='editor' style='width: 100%; height: calc(100% - 120px); border: 1px solid black;'></div><span class='script_link'>Script URL: <a target='_blank' href='" + window.location.href.replace('index.html', '') + "cgi-bin/scripts/" + filename + "'>" + window.location.href.replace('index.html', '') + "cgi-bin/scripts/" + filename + "</a></span><button id='saveBtn'>Save</button><div class='script_link'>Security code: <span id='codeState'></span> <input type='text' id='newCode' size='34' autocomplete='off' spellcheck='false' aria-label='Security code' /> <button id='generateBtn'>Generate</button> <button id='copyBtn' disabled>Copy</button> <button id='codeBtn'>Set code</button></div>");
+            LoadCodeState(filename);
+            $("#newCode").on("input", function() {
+                $("#copyBtn").prop("disabled", !this.value);
+            });
+            $("#codeBtn").on("click", function() {
+                var code = $("#newCode").val();
+                if (code || confirm("Remove the security code? Anyone will be able to run this script.")) {
+                    SetCode(filename, code);
+                }
+            });
+            $("#generateBtn").on("click", function() {
+                if ($("#codeState").text() == "off" || confirm("Replace the security code? The old one stops working at once.")) {
+                    SetCode(filename, RandomCode());
+                }
+            });
+            $("#copyBtn").on("click", CopyCode);
             var editor = ace.edit("editor");
             editor.setTheme("ace/theme/monokai");
             editor.session.setMode("ace/mode/python");
@@ -238,43 +256,65 @@ function EditFile(filename) {
         }
     });
 }
-function NewFile(filename) {
-        $.ajax({
-        url: "cgi-bin/getfile.py",
-        type: "GET",
-        data: { filename: filename },
+// Only a hash is stored, so a code can be shown and copied only until the page is left
+function ShowCodeState(isProtected, code) {
+    $("#codeState").text(isProtected ? "on" : "off");
+    $("#newCode").val(code).attr("placeholder", isProtected ? "Saved code cannot be shown again" : "No code set");
+    $("#generateBtn").text(isProtected ? "Regenerate" : "Generate");
+    $("#copyBtn").text("Copy").prop("disabled", !code);
+}
+function RandomCode() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
+}
+function CopyCode() {
+    var done = function() { $("#copyBtn").text("Copied"); };
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText($("#newCode").val()).then(done, function() { alert("Could not copy."); });
+    } else {
+        // Browsers only offer navigator.clipboard on HTTPS and localhost
+        $("#newCode").trigger("select");
+        document.execCommand("copy") ? done() : alert("Could not copy.");
+    }
+}
+function LoadCodeState(filename) {
+    $.getJSON("cgi-bin/setcode.py", { filename: filename }, function(data) {
+        ShowCodeState(data.protected, "");
+    });
+}
+function SetCode(filename, code) {
+    $.ajax({
+        url: "cgi-bin/setcode.py",
+        type: "POST",
+        dataType: "json",
+        data: { filename: filename, code: code },
         success: function(data) {
-            if (data == "Content-Type: text/html\n\n404 Not Found\n") {
-                $.ajax({
-                    url: "cgi-bin/newfile.py",
-                    type: "POST",
-                    data: { filename: filename, action: "new" },
-                    success: function() {
-                        LoadFileList();
-                        EditFile(filename);
-                    },
-                    error: function() {
-                        alert("Error creating new file.");
-                    }
-                });
-            }
-            else {
-                alert("File already exists.");
+            if (data.success) {
+                ShowCodeState(data.protected, code);
+            } else {
+                alert(data.error);
             }
         },
         error: function() {
-            $.ajax({
-                url: "cgi-bin/newfile.py",
-                type: "POST",
-                data: { filename: filename, action: "new" },
-                success: function() {
-                    LoadFileList();
-                    EditFile(filename);
-                },
-                error: function() {
-                    alert("Error creating new file.");
-                }
-            });
+            alert("Error setting security code.");
+        }
+    });
+}
+function NewFile(filename) {
+    $.ajax({
+        url: "cgi-bin/newfile.py",
+        type: "POST",
+        dataType: "json",
+        data: { filename: filename },
+        success: function(data) {
+            if (data.success) {
+                LoadFileList();
+                EditFile(filename);
+            } else {
+                alert(data.error);
+            }
+        },
+        error: function() {
+            alert("Error creating new file.");
         }
     });
 }

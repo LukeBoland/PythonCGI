@@ -97,6 +97,9 @@ import itertools
 import mimetypes
 import os
 import posixpath
+import pycgi_session
+import re
+import securitycode
 import select
 import shutil
 import socket # For gethostbyaddr()
@@ -694,6 +697,17 @@ class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
         """
         path = self.translate_path(self.path)
         f = None
+        # Security codes and backups; lower() because Windows mounts ignore case
+        if "/.pycgi" in path.lower():
+            self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+            return None
+        if (pycgi_session.is_management(path) and
+                not pycgi_session.valid(self.headers.get("Cookie", ""))):
+            self.send_response(HTTPStatus.SEE_OTHER)
+            self.send_header("Location", "/cgi-bin/login.py")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
         if os.path.isdir(path):
             parts = urllib.parse.urlsplit(self.path)
             if not parts.path.endswith('/'):
@@ -706,7 +720,7 @@ class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return None
-            for index in "index.py", "index.html", "index.htm": # index.py added by Luke Boland 2026-02-07
+            for index in "index.html", "index.htm":
                 index = os.path.join(path, index)
                 if os.path.isfile(index):
                     path = index
@@ -1046,6 +1060,63 @@ class CGIHTTPRequestHandler(SimpleHTTPRequestHandler):
         head, tail = os.path.splitext(path)
         return tail.lower() in (".py", ".pyw")
 
+    def relay_output(self, output, pid):
+        """Send a script's output to the client and return its wait status.
+
+        The status line comes from the script's own "Status:" header if it
+        has one. Stops when the script exits, even if a background process it
+        started still holds the pipe open.
+        """
+        head = b""
+        started = False
+        sts = None
+
+        def start(default):
+            headers, blank, body = re.match(
+                rb"(.*?\n|)(\r?\n|\Z)(.*)", head, re.S).groups()
+            status = re.search(rb"^Status:[ \t]*(\d{3})[ \t]*([^\r\n]*)\r?\n",
+                               headers, re.M | re.I)
+            if status and 200 <= int(status[1]) <= 599:
+                self.send_response(int(status[1]),
+                                   status[2].decode("latin-1") or None)
+                headers = headers.replace(status[0], b"", 1)
+            else:
+                self.send_response(*default)
+            self.flush_headers()
+            self.wfile.write(headers + blank + body)
+
+        ok = (HTTPStatus.OK, "Script output follows")
+        try:
+            while True:
+                if select.select([output], [], [], 0 if sts is not None else 0.2)[0]:
+                    chunk = os.read(output, 65536)
+                    if not chunk:
+                        break
+                    if started:
+                        self.wfile.write(chunk)
+                        continue
+                    head += chunk
+                    if re.search(rb"(\A|\n)\r?\n", head) or len(head) > 65536:
+                        started = True
+                        start(ok)
+                elif sts is not None:
+                    break
+                else:
+                    done, status = os.waitpid(pid, os.WNOHANG)
+                    if done:
+                        sts = status
+            if not started:
+                if head:
+                    start(ok)
+                else:
+                    self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR,
+                                    "Script produced no output")
+        finally:
+            os.close(output)
+            if sts is None:
+                sts = os.waitpid(pid, 0)[1]
+        return sts
+
     def run_cgi(self):
         """Execute a CGI script."""
         dir, rest = self.cgi_info
@@ -1075,6 +1146,12 @@ class CGIHTTPRequestHandler(SimpleHTTPRequestHandler):
 
         scriptname = dir + '/' + script
         scriptfile = self.translate_path(scriptname)
+        if os.path.isdir(scriptfile):
+            # index.py is the default page, but only here, where it runs
+            # instead of being shown as text
+            script = 'index.py'
+            scriptname = scriptname.rstrip('/') + '/' + script
+            scriptfile = self.translate_path(scriptname)
         if not os.path.exists(scriptfile):
             self.send_error(
                 HTTPStatus.NOT_FOUND,
@@ -1092,6 +1169,24 @@ class CGIHTTPRequestHandler(SimpleHTTPRequestHandler):
                     HTTPStatus.FORBIDDEN,
                     "CGI script is not executable (%r)" % scriptname)
                 return
+        if (scriptname != "/cgi-bin/login.py" and
+                pycgi_session.is_management(scriptfile) and
+                not pycgi_session.is_user_script(scriptfile)):
+            if not pycgi_session.valid(self.headers.get("Cookie", "")):
+                self.send_error(HTTPStatus.UNAUTHORIZED, "Login required")
+                return
+            # SameSite cookies are still sent from other ports on this host
+            if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+                self.send_error(HTTPStatus.FORBIDDEN, "Cross-site request")
+                return
+        if not securitycode.request_allowed(scriptfile, self.headers):
+            self.send_response(HTTPStatus.UNAUTHORIZED)
+            realm = urllib.parse.quote(os.path.basename(scriptfile))
+            self.send_header("WWW-Authenticate",
+                             'Basic realm="%s", charset="UTF-8"' % realm)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
 
         # Reference: http://hoohoo.ncsa.uiuc.edu/cgi/env.html
         # XXX Much of the following could be prepared ahead of time!
@@ -1152,8 +1247,9 @@ class CGIHTTPRequestHandler(SimpleHTTPRequestHandler):
                   'HTTP_USER_AGENT', 'HTTP_COOKIE', 'HTTP_REFERER'):
             env.setdefault(k, "")
 
-        self.send_response(HTTPStatus.OK, "Script output follows")
-        self.flush_headers()
+        if not self.have_fork:
+            self.send_response(HTTPStatus.OK, "Script output follows")
+            self.flush_headers()
 
         decoded_query = query.replace('+', ' ')
 
@@ -1164,10 +1260,12 @@ class CGIHTTPRequestHandler(SimpleHTTPRequestHandler):
                 args.append(decoded_query)
             nobody = nobody_uid()
             self.wfile.flush() # Always flush before forking
+            output, child_stdout = os.pipe()
             pid = os.fork()
             if pid != 0:
                 # Parent
-                pid, sts = os.waitpid(pid, 0)
+                os.close(child_stdout)
+                sts = self.relay_output(output, pid)
                 # throw away additional data [see bug #427345]
                 while select.select([self.rfile], [], [], 0)[0]:
                     if not self.rfile.read(1):
@@ -1183,7 +1281,7 @@ class CGIHTTPRequestHandler(SimpleHTTPRequestHandler):
                 #except OSError:
                 #    pass
                 os.dup2(self.rfile.fileno(), 0)
-                os.dup2(self.wfile.fileno(), 1)
+                os.dup2(child_stdout, 1)
                 os.execve(scriptfile, args, env)
             except:
                 self.server.handle_error(self.request, self.client_address)

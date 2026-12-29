@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-cache">
     <title>Welcome to PythonCGI</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="session.js"></script>
     <style>
 .left-col {
     position: absolute;
@@ -150,7 +152,8 @@ function LoadLog(filename) {
         data: { filename: filename },
         success: function(data) {
             $(".main").empty();
-            $(".main").html("<div><h3>Viewing: " + filename + "</h3></div><textarea disabled style='width: 100%; height: calc(100% - 100px); border: 1px solid black;'>" + data + "</textarea>");
+            $(".main").html("<div><h3>Viewing: " + escapeHtml(filename) + "</h3></div><textarea disabled style='width: 100%; height: calc(100% - 100px); border: 1px solid black;'></textarea>");
+            $(".main textarea").val(data);
             console.log("Loaded file content for viewing:", data);
         },
         error: function() {
