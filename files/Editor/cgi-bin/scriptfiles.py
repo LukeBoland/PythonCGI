@@ -3,7 +3,7 @@ import os
 
 import securitycode
 
-FOLDERS = {".py": securitycode.SCRIPTS, ".log": "/var/www/html/logs"}
+FOLDERS = {".py": securitycode.SCRIPTS, ".log": "/data/logs"}
 
 
 def path_for(filename, *extensions):

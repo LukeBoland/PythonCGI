@@ -702,8 +702,7 @@ class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
         """
         path = self.translate_path(self.path)
         f = None
-        # Security codes and backups; lower() because Windows mounts ignore case
-        if "/.pycgi" in path.lower():
+        if pycgi_session.is_private(path):
             self.send_error(HTTPStatus.NOT_FOUND, "File not found")
             return None
         if (pycgi_session.is_management(path) and
@@ -1166,7 +1165,7 @@ class CGIHTTPRequestHandler(SimpleHTTPRequestHandler):
             script = 'index.py'
             scriptname = scriptname.rstrip('/') + '/' + script
             scriptfile = self.translate_path(scriptname)
-        if not os.path.exists(scriptfile):
+        if not os.path.exists(scriptfile) or pycgi_session.is_private(scriptfile):
             self.send_error(
                 HTTPStatus.NOT_FOUND,
                 "No such CGI script (%r)" % scriptname)

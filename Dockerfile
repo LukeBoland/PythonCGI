@@ -35,7 +35,7 @@ RUN     apt-get update && \
                 systemd-standalone-sysusers openssl mount && \
         dpkg --purge --force-depends --force-remove-essential --force-remove-protected debconf perl-base diffutils tar && \
         rm -rf /var/lib/apt /var/cache/apt /etc/cron.daily/dpkg && \
-        mkdir -p /app/staging
+        mkdir -p /app/staging /data
 
 # 3) server.py is a modified copy of Debian's. If this check fails, Debian has
 #    changed theirs: merge the change into files/server.py, then update the checksum.
@@ -67,8 +67,10 @@ RUN ln -s /usr/local/bin/uv /usr/bin/uv && \
 RUN echo 'import warnings; warnings.filterwarnings("ignore", ".http.server.CGIHTTPRequestHandler. is deprecated", DeprecationWarning)' >> /usr/lib/python3.13/sitecustomize.py
 
 # 8) Expose necessary ports and set the default command
+#    Map volumes to /var/www/html/cgi-bin/scripts and /data. They are not declared
+#    with VOLUME: Docker would then hide the scripts of anyone still mapping
+#    /var/www/html, and runserver.sh could not tell whether /data is mapped.
 EXPOSE 8000/tcp
-VOLUME /var/www/html
 
 # Only opens the port, as a real request would add a log line every time
 HEALTHCHECK --start-period=30s CMD pidof cron >/dev/null && bash -c '</dev/tcp/127.0.0.1/8000'

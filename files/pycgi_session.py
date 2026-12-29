@@ -10,7 +10,7 @@ import securitycode
 
 WEB = "/var/www/html"
 PAGES = "/app/staging"  # the image's own copy tells us which pages are ours
-PASSWORD = WEB + "/.pycgi/password.json"
+PASSWORD = securitycode.DATA + "/password.json"
 SESSIONS = "/home/pycgi/sessions"  # one empty file per session, named by token hash
 COOKIE = "pycgi_session"
 IDLE_SECONDS = 12 * 3600
@@ -88,10 +88,15 @@ def is_user_script(path):
     return _inside(path, securitycode.SCRIPTS)
 
 
+def is_private(path):
+    """True for the password, codes and backups: runserver.sh can put /data in the web folder."""
+    return "/.pycgi" in path.lower() or _inside(path, securitycode.DATA)
+
+
 def is_management(path):
-    """True for the web root, our own pages, /cgi-bin, /logs and /.pycgi."""
+    """True for the web root, our own pages, /cgi-bin and /logs."""
     path = path.rstrip("/")
-    protected = [os.path.join(WEB, d) for d in ("cgi-bin", "logs", ".pycgi")]
+    protected = [os.path.join(WEB, d) for d in ("cgi-bin", "logs")]
     protected += [os.path.join(WEB, f) for f in os.listdir(PAGES)
                   if f != "favicon.svg"]  # the login page shows it
     return path == WEB or any(_inside(path, p) for p in protected)

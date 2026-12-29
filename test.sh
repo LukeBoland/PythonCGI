@@ -3,17 +3,18 @@
 # Publishes on 127.0.0.1:18765 and removes everything it created.
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")" || exit 1
-N=pycgi-test V=pycgi-test-vol I=pycgi-test:tmp B=http://127.0.0.1:18765
+N=pycgi-test V=pycgi-test-vol D=pycgi-test-data I=pycgi-test:tmp B=http://127.0.0.1:18765
 S=/var/www/html/cgi-bin/scripts
+BOTH="-v $V:$S -v $D:/data"
 fails=0
-cleanup() { docker rm -f $N; docker volume rm $V; docker rmi $I; }
+cleanup() { docker rm -f $N; docker volume rm $V $D; docker rmi $I; }
 trap 'cleanup >/dev/null 2>&1' EXIT
 check() { if [[ $2 == *"$3"* ]]; then echo "ok   $1"; else echo "FAIL $1: wanted '$3', got '${2:0:300}'"; fails=1; fi; }
 in_c() { docker exec $N sh -c "$1"; }
 as_user() { docker exec -u pycgi $N sh -c "$1"; }
 start() {
     docker rm -f $N >/dev/null 2>&1
-    docker run -d --name $N -p 127.0.0.1:18765:8000 -e PYCGI_PASSWORD=test-password -v $V:/var/www/html $I >/dev/null || exit 1
+    docker run -d --name $N -p 127.0.0.1:18765:8000 -e PYCGI_PASSWORD=test-password ${1:-$BOTH} $I >/dev/null || exit 1
     for _ in $(seq 40); do curl -s $B/ >/dev/null && { login; return; }; sleep 0.5; done
     echo "FAIL server did not start"; docker logs $N; exit 1
 }
@@ -24,16 +25,54 @@ add_job() { admin --data-urlencode "schedule=$1" --data-urlencode "command=$2" -
 
 docker build -q -t $I . >/dev/null || exit 1
 
-# An old volume: linked crontab, changed editor page, the user's own version of an example
-docker run --rm -v $V:/v --entrypoint sh $I -c "mkdir -p /v/cgi-bin/scripts
-    ln -s /var/spool/cron/crontabs/root /v/cgi-bin/scripts/cron.tab
-    echo OLD_PAGE > /v/index.html; echo MINE > /v/cgi-bin/scripts/Example_2.py"
-start
-check "update replaces editor page" "$(admin $B/)" "<title>"
-check "update backs up old page" "$(in_c 'cat /var/www/html/.pycgi/backup/index.html')" "OLD_PAGE"
-check "update keeps user script" "$(in_c "cat $S/Example_2.py")" "MINE"
+# A volume from the version that mapped all of /var/www/html, with a linked crontab from
+# before that, a changed editor page and the user's own version of an example
+old_volume() {
+    docker rm -f $N >/dev/null 2>&1; docker volume rm $V $D >/dev/null 2>&1
+    docker run --rm -v $V:/v --entrypoint sh $I -c "mkdir -p /v/cgi-bin/scripts /v/.pycgi /v/logs
+        cp /app/staging/cgi-bin/*.py /v/cgi-bin; chmod 755 /v/cgi-bin/*.py
+        cp /app/cron.tab /v/cgi-bin/scripts/cron.tab
+        echo '@yearly true # {\"jobID\": \"old\"}' >> /v/cgi-bin/scripts/cron.tab
+        $1
+        echo '{\"old.py\": {}}' > /v/.pycgi/codes.json; echo x > /v/.pycgi/version
+        echo old > /v/logs/old.log; echo mine > /v/mine.css
+        echo OLD_PAGE > /v/index.html; echo MINE > /v/cgi-bin/scripts/Example_2.py"
+}
+kept() {
+    check "$1: scripts kept" "$(in_c "cat $S/Example_2.py")" "MINE"
+    check "$1: codes kept" "$(in_c 'cat /data/codes.json')" "old.py"
+    check "$1: logs kept" "$(admin $B/logs/old.log)" "old"
+    check "$1: cron jobs loaded" "$(in_c 'crontab -u pycgi -l')" "@yearly true"
+    check "$1: pages are there" "$(admin $B/)" "<title>"
+}
+old_volume "ln -sf /var/spool/cron/crontabs/root /v/cgi-bin/scripts/cron.tab"
+start "-v $V:/var/www/html"
+check "old link to a crontab replaced" "$(in_c 'cat /data/cron.tab')" "843275j"
+
+old_volume
+start "-v $V:/var/www/html"
+kept "old mapping"
+check "update backs up old page" "$(in_c 'cat /data/backup/index.html')" "OLD_PAGE"
 check "update adds missing files" "$(in_c "ls $S")" "Example_1.py"
 check ".pycgi is not served" "$(status $B/.pycgi/version)" "404"
+in_c "echo USER_EDIT > /var/www/html/logs.html; rm $S/Example_1.py"; docker restart -t 1 $N >/dev/null; sleep 2
+check "no copying without a new image" "$(in_c 'cat /var/www/html/logs.html')" "USER_EDIT"
+start "-v $V:$S"
+kept "scripts mapped only"
+check "deleted example stays deleted" "[$(in_c "ls $S | grep -c Example_1")]" "[0]"
+for p in .pycgi/codes.json .PYCGI/codes.json %2epycgi/old-web/cgi-bin/getfiles.py .pycgi/old-web/cgi-bin/savefile.py; do
+    check "$p is not served" "$(status $B/cgi-bin/scripts/$p) $(status -d x=1 $B/cgi-bin/scripts/$p)" "404 404"
+done
+start
+kept "data mapped later"
+
+old_volume
+start
+kept "old volume, new mapping"
+check "only scripts left in the scripts folder" "$(in_c "ls -A $S" | tr '\n' ' ')." "Example_1.py Example_2.py index.py ."
+check "other files moved" "$(in_c 'cat /data/old-web/mine.css')" "mine"
+check "old editor scripts are not public" "$(status $B/cgi-bin/scripts/cgi-bin/savefile.py)" "404"
+check "data folder is not served" "$(status $B/data/codes.json)[$(curl -s --path-as-is $B/../../../data/codes.json $B/%2e%2e/%2e%2e/%2e%2e/data/codes.json $B/logs/../../data/codes.json | grep -c old.py)]" "404[0]"
 
 in_c "cat > $S/probe.py <<'P'
 #!/usr/bin/env -S uv run --script
@@ -70,7 +109,7 @@ check "empty bearer token refused" "$(status -H 'Authorization: Bearer ' $P)" "4
 check "regenerate" "$(set_code newer)" '"success": true'
 check "old token stops working" "$(status -H 'Authorization: Bearer s3cret' $P)" "401"
 set_code s3cret >/dev/null
-check "code is not stored readable" "$(in_c 'grep -c s3cret /var/www/html/.pycgi/codes.json /var/www/html/logs/server.log')" "codes.json:0"
+check "code is not stored readable" "$(in_c 'grep -c s3cret /data/codes.json /data/logs/server.log')" "codes.json:0"
 check "codes for unknown files refused" "$(admin -d filename=../getcron.py -d code=x $B/cgi-bin/setcode.py)" "No such script"
 
 for page in / /index.html //cron.html /logs/server.log /logs/ /about.html; do
@@ -160,14 +199,12 @@ for _ in $(seq 75); do [ "$(in_c 'grep -c via /tmp/ran 2>/dev/null')" -ge 2 ] 2>
 check "shell job ran" "$(in_c 'cat /tmp/ran')" "via-shell"
 check "webserver job ran past the code" "$(in_c 'cat /tmp/ran')" "via curl"
 
-in_c "echo USER_EDIT > /var/www/html/logs.html"
 start
 jobs=$(in_c 'crontab -u pycgi -l')
 check "old curl job converted" "$jobs" "@yearly pycgi-get 'http://localhost:8000/cgi-bin/scripts/probe.py?args=old'"
 check "jobs survive recreation" "$jobs" "via-shell"
 check "disabled job stays disabled" "$jobs" '# * * * * * echo "Yo mama"'
 check "code survives recreation" "$(status $P)" "401"
-check "no copying without a new image" "$(in_c 'cat /var/www/html/logs.html')" "USER_EDIT"
 for _ in $(seq 20); do in_c 'grep -q boot /tmp/ran 2>/dev/null' && break; sleep 1; done
 check "boot job ran" "$(in_c 'cat /tmp/ran')" "at boot"
 check "docker health" "$(for _ in $(seq 40); do h=$(docker inspect -f '{{.State.Health.Status}}' $N); [ $h = healthy ] && break; sleep 1; done; echo $h)" "healthy"

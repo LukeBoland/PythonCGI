@@ -256,7 +256,7 @@ data = json.loads(sys.stdin.buffer.read(int(os.environ["CONTENT_LENGTH"])))</pre
         <p>Cron discards output, so to keep it, add <i>&gt;&gt; /var/www/html/logs/myjob.log 2&gt;&amp;1</i> to the arguments of a Shell or Custom command job. The file then shows up in the Log Viewer.</p>
         <p>Jobs are saved in <i>cgi-bin/scripts/cron.tab</i>. If you edit that file yourself, restart the container to load it, and do so before changing jobs here, because saving a job replaces the file.</p>
         <h3>Updates</h3>
-        <p>When the container starts from a new image, new and changed management pages are copied over. The previous copies are kept in <i>.pycgi/backup/</i>. Your existing scripts are never overwritten, but example scripts you deleted come back.</p>
+        <p>Two folders are kept when the container is recreated, if they are mapped to a volume: <i>/var/www/html/cgi-bin/scripts</i> for your scripts, and <i>/data</i> for logs, cron jobs, the password and security codes. When the container starts from a new image, your existing scripts are never overwritten, but example scripts you deleted come back.</p>
         <h3>Examples</h3>
         <p><b>Example 1:</b></p>
         <pre id="eg1"><div onclick="navigator.clipboard.writeText($('#eg1_plain').text());$( this ).fadeOut( 100 );$( this ).fadeIn( 500 );">Copy to Clipboard</div><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>

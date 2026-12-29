@@ -5,7 +5,7 @@ import subprocess
 
 # The live crontab is inside the container; this copy is on the volume and
 # runserver.sh loads it at start.
-SAVED = "/var/www/html/cgi-bin/scripts/cron.tab"
+SAVED = "/data/cron.tab"
 
 
 def job_info(job):

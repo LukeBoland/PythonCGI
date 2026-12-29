@@ -8,7 +8,8 @@ import os
 import secrets
 
 SCRIPTS = "/var/www/html/cgi-bin/scripts"
-STORE = "/var/www/html/.pycgi/codes.json"
+DATA = "/data"
+STORE = DATA + "/codes.json"
 CRON_HEADER = "/home/pycgi/.cron-header"  # written by runserver.sh at each start
 
 

@@ -12,7 +12,7 @@ The About page in the app explains how to write scripts and has examples.
 
 ```
 docker build --pull --no-cache -t pythoncgi .
-docker run -d --name pythoncgi --restart unless-stopped --log-opt max-size=10m -p 127.0.0.1:8000:8000 -e PYCGI_PASSWORD=change-me -v pythoncgi:/var/www/html pythoncgi
+docker run -d --name pythoncgi --restart unless-stopped --log-opt max-size=10m -p 127.0.0.1:8000:8000 -e PYCGI_PASSWORD=change-me -v pythoncgi-scripts:/var/www/html/cgi-bin/scripts -v pythoncgi-data:/data pythoncgi
 ```
 
 Open http://localhost:8000/ and log in. Without `PYCGI_PASSWORD`, a password is generated on the first start and shown in `docker logs pythoncgi`. To change the password, recreate the container with a new value.
@@ -26,7 +26,6 @@ Open http://localhost:8000/ and log in. Without `PYCGI_PASSWORD`, a password is 
 | Management pages, `/cgi-bin/*.py`, `/logs/` | Login |
 | `/cgi-bin/scripts/*` | Anyone, or only with the security code if the script has one |
 | Other files you add to the web folder | Anyone |
-| `/.pycgi/` | Never served |
 
 Set a script's security code in the Script Editor. Only a hash is stored, so copy the code when you generate it. A lost code can be regenerated.
 
@@ -62,14 +61,16 @@ Everything runs as the user `pycgi`, not root, except the cron daemon. Anyone wh
 
 ## Your data
 
-Everything worth keeping is in `/var/www/html`:
+Map a volume or folder to each of these. They hold everything that is kept when the container is recreated:
 
 | Path | Contents |
 | --- | --- |
-| `cgi-bin/scripts/` | Your scripts |
-| `cgi-bin/scripts/cron.tab` | Cron jobs, loaded when the container starts |
-| `logs/` | Logs. Checked daily; those over 10 MB are rotated, keeping three old copies |
-| `.pycgi/` | Password and security code hashes, and backups of replaced files |
+| `/var/www/html/cgi-bin/scripts` | Your scripts |
+| `/data/cron.tab` | Cron jobs, loaded when the container starts |
+| `/data/logs/` | Logs, also available as `/var/www/html/logs`. Checked daily; those over 10 MB are rotated, keeping three old copies |
+| `/data/password.json`, `/data/codes.json` | Password and security code hashes. Keep these private |
+
+Other files you add to `/var/www/html` are lost when the container is recreated. If `/data` is not mapped, its contents go in a `.pycgi` folder on the scripts volume, which is never served.
 
 If `cron.tab` has an error, no jobs are loaded. The container's log says so, and a copy is kept as `cron.tab.invalid`.
 
@@ -77,7 +78,9 @@ If `cron.tab` has an error, no jobs are loaded. The container's log says so, and
 
 Run the build command again, then `docker rm -f pythoncgi` and the run command. `--pull --no-cache` is what brings in security updates.
 
-At the next start, new and changed management pages are copied to the volume, and the previous copies go to `.pycgi/backup/`. Your existing scripts are never overwritten, but example scripts you deleted come back.
+Your existing scripts are never overwritten, but example scripts you deleted come back.
+
+**From a version that mapped `/var/www/html`:** map the same volume to `/var/www/html/cgi-bin/scripts` instead, and a new one to `/data`. At the first start, your scripts stay, and your logs, cron jobs, password and security codes move to `/data`. Everything else moves to `/data/old-web/`, including other files you added to the web folder. Back up the volume first, as older versions cannot use it afterwards. The old mapping still works too.
 
 **From a version without a login:** cron jobs were only stored inside the container. Before removing it, save them with `docker exec pythoncgi crontab -l`, then add them again in the Cron Editor. Also replace your copy of `Example_1.py`, which printed its input unescaped.
 
