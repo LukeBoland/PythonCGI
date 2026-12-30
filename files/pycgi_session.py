@@ -98,7 +98,7 @@ def is_management(path):
     path = path.rstrip("/")
     protected = [os.path.join(WEB, d) for d in ("cgi-bin", "logs")]
     protected += [os.path.join(WEB, f) for f in os.listdir(PAGES)
-                  if f != "favicon.svg"]  # the login page shows it
+                  if f not in ("favicon.svg", "ui.css")]  # the login page uses them
     return path == WEB or any(_inside(path, p) for p in protected)
 
 

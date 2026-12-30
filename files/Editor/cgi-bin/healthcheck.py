@@ -1,34 +1,27 @@
 #!/usr/bin/python3
+import json
 import subprocess
-from crontab import CronTab
 
-print("Content-Type: text/plain\n")
-print("Starting healthcheck for cron service...\n")
+
+def output(*command):
+    result = subprocess.run(command, capture_output=True, text=True)
+    return result.returncode == 0, (result.stdout + result.stderr).strip()
+
 
 # Not "service cron status": that needs root
-result = subprocess.run(['pidof', 'cron'], capture_output=True, text=True)
-print("Process Check:", "cron is running" if result.returncode == 0 else "cron is NOT running")
-print("Process Errors:", result.stderr)
-print("===================================================================\n")
-result = subprocess.run(['crontab', '-n', '/data/cron.tab'], capture_output=True, text=True)
-print("Tabfile check:", result.stderr)
-print("===================================================================\n")
-print("Crontab file contents:")
-print(subprocess.run(['crontab', '-l'], capture_output=True, text=True).stdout)
-print("===================================================================\n")
-cron = CronTab(user=True)
-count = 1
-for job in cron:
-    print("Job:", count, "command:", job.command.replace('\\r', ''), "schedule:", job.slices.render(), "comment:", job.comment.replace('\\r', ''), "enabled", job.is_enabled())
-    count += 1
-print("===================================================================\n")
-print("Total cron jobs:", count - 1)
+running = output("pidof", "cron")[0]
+valid, problems = output("crontab", "-n", "/data/cron.tab")
+listed, crontab = output("crontab", "-l")
+uv, uv_version = output("uv", "--version")
+python, python_version = output("python3", "--version")
 
-print("===================================================================\n")
-result = subprocess.run(['uv', '--version'], capture_output=True, text=True)
-print("UV Version:", result.stdout)
-print("===================================================================\n")
-result = subprocess.run(['python3', '--version'], capture_output=True, text=True)
-print("Python Version:", result.stdout)
-print("===================================================================\n")
-print("\nHealthcheck complete.")
+print("Content-Type: application/json\n")
+print(json.dumps({
+    "checks": [
+        {"name": "Cron", "ok": running, "detail": "cron is running" if running else "cron is NOT running"},
+        {"name": "Saved cron jobs", "ok": valid, "detail": "/data/cron.tab is valid" if valid else problems},
+        {"name": "UV", "ok": uv, "detail": uv_version},
+        {"name": "Python", "ok": python, "detail": python_version},
+    ],
+    "crontab": crontab,
+}))

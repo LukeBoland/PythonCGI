@@ -102,7 +102,7 @@ The image has no package manager, so you cannot install Debian packages in it or
 
 ## Internet access
 
-Scripts with dependencies need it the first time they run. The management pages load jQuery and the code editor from public CDNs.
+Scripts with dependencies need it the first time they run. The management pages work without it.
 
 ## Test
 

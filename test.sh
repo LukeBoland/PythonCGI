@@ -121,6 +121,9 @@ for f in savefile getfile getfiles newfile setfile setcode savecron getcron dele
 done
 check "login needed via path tricks" "$(status --path-as-is $B/cgi-bin/scripts/../%67etcron.py)" "401"
 check "favicon needs no login" "$(curl -s -i $B/favicon.svg)" "image/svg+xml"
+check "login page style needs no login" "$(curl -s -i $B/ui.css)" "text/css"
+check "pages are not cached without asking" "$(admin -i $B/ui.js)" "Cache-Control: no-cache"
+check "pages load nothing from other sites" "[$(in_c 'cd /app/staging && grep -rnE "(src=|<link[^>]*href=|url\(|import |fetch\()[^>]*https?://" *.html *.js *.css cgi-bin/login.py')]" "[]"
 check "forged cookie refused" "$(status -b pycgi_session=x $B/cgi-bin/getcron.py)" "401"
 check "session works" "$(status -b "$COOKIE" $B/cgi-bin/getcron.py)" "200"
 check "cross-site request refused" "$(status -b "$COOKIE" -H 'Sec-Fetch-Site: same-site' $B/cgi-bin/getcron.py)" "403"

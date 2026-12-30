@@ -23,7 +23,7 @@ if os.environ["REQUEST_METHOD"] == "POST":
             print('<!DOCTYPE html><meta http-equiv="refresh" content="0;url=../"><a href="../">Continue</a>')
             raise SystemExit
         time.sleep(1)  # slows down guessing
-        error = '<p role="alert">Wrong password.</p>'
+        error = '<p role="alert">Wrong password. Try again.</p>'
 
 print("Cache-Control: no-store")
 print("Content-Type: text/html\n")
@@ -34,20 +34,14 @@ print(f"""<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Log in - PythonCGI</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-    <style>
-        body {{ font-family: Arial, sans-serif; margin: 2em; background: #f9f9f9; }}
-        form {{ background: #fff; padding: 2em; border-radius: 8px; box-shadow: 0 2px 8px #ccc; max-width: 320px; margin: auto; }}
-        p {{ color: #b00020; }}
-        img {{ display: block; margin: auto; }}
-        h1 {{ text-align: center; }}
-    </style>
+    <link rel="stylesheet" href="../ui.css">
 </head>
-<body>
+<body class="login">
     <form method="post" action="login.py">
         <img src="../favicon.svg" alt="" width="96" height="96">
         <h1>PythonCGI</h1>
         {error}
-        <label for="password">Password:</label>
+        <label for="password">Password</label>
         <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
         <button type="submit">Log in</button>
     </form>

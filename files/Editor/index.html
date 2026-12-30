@@ -2,387 +2,218 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Cache-Control" content="no-cache">
-    <title>Welcome to PythonCGI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Script Editor - PythonCGI</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="session.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.43.3/ace.min.js" integrity="sha512-BHJlu9vUXVrcxhRwbBdNv3uTsbscp8pp3LJ5z/sw9nBJUegkNlkcZnvODRgynJWhXMCsVUGZlFuzTrr5I2X3sQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <style>
-.left-col {
-    position: absolute;
-    left: 0;
-    top: 40px;
-    bottom: 0;
-    width: 240px;
-    background: #f0f0f0;
-    padding: 20px;
-    display: inline-block;
-    overflow-y: scroll;
-}
-.main {
-    position: absolute;
-    left: 280px;
-    top: 40px;
-    bottom: 0;
-    right: 0;
-    padding: 20px;
-    background-color: #2F3129;
-}
-.main div h3 {
-    color: white;
-}
-.enabled {
-    color: green;
-}
-.disabled {
-    color: red;
-}
-ul {
-    list-style-type: none;
-    padding: 0;
-    font-size: large;
-}
-ul :first-child {
-    margin-bottom: 5px;
-}
-#refresh {
-    cursor: pointer;
-    color: blue;
-    text-decoration: underline;
-}
-#saveBtn, #newBtn {
-    margin-top: 10px;
-    padding: 10px 20px;
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-#saveBtn:hover, #newBtn:hover {
-    background-color: #45a049;
-}
-#saveBtn {
-    float: right;
-}
-.enabled span, .disabled span {
-    cursor: pointer;
-    color: darkblue;
-    text-decoration: underline;
-}
-.select {
-    border: 1px solid black;
-    padding: 10px;
-    margin-bottom: 10px;
-    background-color: #e0e0e0;
-    width: fit-content;
-    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
-    font-family: Arial, sans-serif;
-    font-size: 16px;
-    font-weight: bold;
-    color: #333;
-    text-align: center;
-    position: absolute;
-    top: 50%; 
-    left: 50%; 
-    transform: translate(-50%, -50%);
-    border-radius: 0 10px 10px 10px;
-}
-.script_link {
-    color: white;
-}
-.script_link a {
-    color: #ADD8E6;
-    text-decoration: none;
-}
-.script_link a:hover {
-    text-decoration: underline;
-}
-.header {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 40px;
-    background-color: #333;
-    color: white;
-    display: flex;
-    align-items: left;
-    padding: 0 20px;
-    box-sizing: border-box;
-    z-index: 100;
-}
-.nav {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-}
-.nav li {
-    display: inline-block;
-    position: relative;
-    margin-top: 15px;
-    margin-left: -10px;
-    background-color: rgb(43, 78, 145);
-    border-radius: 10px 10px 0 0;
-    z-index: 101;
-}
-.nav li a {
-    display: block;
-    color: white;
-    text-align: center;
-    padding: 2px 16px 0px 16px;
-    text-decoration: none;
-    font-size: 18px;
-}
-.active {
-    background-color: cornflowerblue !important;
-    border-radius: 10px 10px 0 0;
-    z-index: 105 !important;
-    font-weight: bold;
-}
-.nav li:hover {
-    background-color: #111;
-    border-radius: 10px 10px 0 0;
-}
-.header h2 {
-    padding-top: 4px;
-    margin: 0;
-    margin-right: 155px;
-}
-    </style>
-    <script>
-var illegalRe = /[\/\?<>\\:\*\|"]/g;
-var controlRe = /[\x00-\x1f\x80-\x9f]/g;
-var reservedRe = /^\.+$/;
-var windowsReservedRe = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
-var windowsTrailingRe = /[\. ]+$/;
-
-function sanitize(input) {
-    var replacement = '_';
-    if (typeof input !== 'string') {
-        throw new Error('Input must be string');
-    }
-    var sanitized = input
-        .replace(illegalRe, replacement)
-        .replace(controlRe, replacement)
-        .replace(reservedRe, replacement)
-        .replace(windowsReservedRe, replacement)
-        .replace(windowsTrailingRe, replacement);
-    return sanitized.slice(0, 255);
-}
-
-$(document).ready(function() {
-    LoadPage();
-    console.log("Document is ready!");
-});
-function LoadPage() {
-    LoadFileList();
-}
-function EnableFile(filename) {
-    $.ajax({
-        url: "cgi-bin/setfile.py",
-        type: "POST",
-        data: { filename: filename, action: "enable" },
-        success: function() {
-            LoadFileList();
-        },
-        error: function() {
-            alert("Error enabling file.");
-        }
-    });
-}
-function DisableFile(filename) {
-    $.ajax({
-        url: "cgi-bin/setfile.py",
-        type: "POST",
-        data: { filename: filename, action: "disable" },
-        success: function() {
-            LoadFileList();
-        },
-        error: function() {
-            alert("Error disabling file.");
-        }
-    });
-}
-function EditFile(filename) {
-    $.ajax({
-        url: "cgi-bin/getfile.py",
-        type: "GET",
-        data: { filename: filename },
-        success: function(data) {
-            $(".main").empty();
-            $(".main").html("<div><h3>Editing: " + filename + "</h3></div><div id='editor' style='width: 100%; height: calc(100% - 120px); border: 1px solid black;'></div><span class='script_link'>Script URL: <a target='_blank' href='" + window.location.href.replace('index.html', '') + "cgi-bin/scripts/" + filename + "'>" + window.location.href.replace('index.html', '') + "cgi-bin/scripts/" + filename + "</a></span><button id='saveBtn'>Save</button><div class='script_link'>Security code: <span id='codeState'></span> <input type='text' id='newCode' size='34' autocomplete='off' spellcheck='false' aria-label='Security code' /> <button id='generateBtn'>Generate</button> <button id='copyBtn' disabled>Copy</button> <button id='codeBtn'>Set code</button></div>");
-            LoadCodeState(filename);
-            $("#newCode").on("input", function() {
-                $("#copyBtn").prop("disabled", !this.value);
-            });
-            $("#codeBtn").on("click", function() {
-                var code = $("#newCode").val();
-                if (code || confirm("Remove the security code? Anyone will be able to run this script.")) {
-                    SetCode(filename, code);
-                }
-            });
-            $("#generateBtn").on("click", function() {
-                if ($("#codeState").text() == "off" || confirm("Replace the security code? The old one stops working at once.")) {
-                    SetCode(filename, RandomCode());
-                }
-            });
-            $("#copyBtn").on("click", CopyCode);
-            var editor = ace.edit("editor");
-            editor.setTheme("ace/theme/monokai");
-            editor.session.setMode("ace/mode/python");
-            editor.setValue(data, -1); // -1 moves cursor to start
-            console.log("Loaded file content for editing:", data);
-            $("#saveBtn").on("click", function() {
-                var updatedContent = editor.getValue();
-                $.ajax({
-                    url: "cgi-bin/savefile.py",
-                    type: "POST",
-                    data: { filename: filename, action: "save", content: updatedContent },
-                    success: function() {
-                        alert("File saved successfully.");
-                    },
-                    error: function() {
-                        alert("Error saving file.");
-                    }
-                });
-            });
-        },
-        error: function() {
-            alert("Error loading file content.");
-        }
-    });
-}
-// Only a hash is stored, so a code can be shown and copied only until the page is left
-function ShowCodeState(isProtected, code) {
-    $("#codeState").text(isProtected ? "on" : "off");
-    $("#newCode").val(code).attr("placeholder", isProtected ? "Saved code cannot be shown again" : "No code set");
-    $("#generateBtn").text(isProtected ? "Regenerate" : "Generate");
-    $("#copyBtn").text("Copy").prop("disabled", !code);
-}
-function RandomCode() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, "0")).join("");
-}
-function CopyCode() {
-    var done = function() { $("#copyBtn").text("Copied"); };
-    if (navigator.clipboard) {
-        navigator.clipboard.writeText($("#newCode").val()).then(done, function() { alert("Could not copy."); });
-    } else {
-        // Browsers only offer navigator.clipboard on HTTPS and localhost
-        $("#newCode").trigger("select");
-        document.execCommand("copy") ? done() : alert("Could not copy.");
-    }
-}
-function LoadCodeState(filename) {
-    $.getJSON("cgi-bin/setcode.py", { filename: filename }, function(data) {
-        ShowCodeState(data.protected, "");
-    });
-}
-function SetCode(filename, code) {
-    $.ajax({
-        url: "cgi-bin/setcode.py",
-        type: "POST",
-        dataType: "json",
-        data: { filename: filename, code: code },
-        success: function(data) {
-            if (data.success) {
-                ShowCodeState(data.protected, code);
-            } else {
-                alert(data.error);
-            }
-        },
-        error: function() {
-            alert("Error setting security code.");
-        }
-    });
-}
-function NewFile(filename) {
-    $.ajax({
-        url: "cgi-bin/newfile.py",
-        type: "POST",
-        dataType: "json",
-        data: { filename: filename },
-        success: function(data) {
-            if (data.success) {
-                LoadFileList();
-                EditFile(filename);
-            } else {
-                alert(data.error);
-            }
-        },
-        error: function() {
-            alert("Error creating new file.");
-        }
-    });
-}
-function LoadFileList() {
-    $.ajax({
-        url: "cgi-bin/getfiles.py?type=scripts",
-        type: "GET",
-        success: function(data) {
-            $(".left-col").empty();
-            var ul = $("<ul></ul>");
-            ul.append($("<li id='refresh'>Refresh list</li>"));
-            ul.append($("<li><input style='display: inline-block; width: calc(100% - 80px);font-size: 18px;' type='text' id='newfilebox' placeholder='NewFile.py' /> <button style='display: inline-block;' id='newBtn'>New</button></li>"));
-            ul.append($("<li><hr /></li>"));
-            data.forEach(function(file) {
-                if(file.executable) {
-                    ul.append($("<li class='enabled'><span onclick='EditFile(\"" + file.name + "\")'>" + file.name + "</span> - <span onclick='DisableFile(\"" + file.name + "\")'>Disable</span></li>"));
-                } else {
-                    ul.append($("<li class='disabled'><span onclick='EditFile(\"" + file.name + "\")'>" + file.name + "</span> - <span onclick='EnableFile(\"" + file.name + "\")'>Enable</span></li>"));
-                }
-            });
-            $(".left-col").html(ul);
-            $("#refresh").on("click", function() {
-                LoadFileList();
-            });
-            $("#newBtn").on("click", function() {
-                var newFileName = sanitize($("#newfilebox").val());
-                if (newFileName) {
-                    if (!newFileName.endsWith(".py")) {
-                        newFileName = newFileName + ".py";
-                    }
-                    NewFile(newFileName);
-                }
-            });
-        },
-        error: function(data) {
-            console.error("Error loading file list:", data);
-            $(".left-col").html("<p>Error loading file list.</p>");
-        }
-    });
-}
-    </script>
+    <link rel="stylesheet" href="ui.css">
+    <script src="ui.js"></script>
 </head>
-<body>
-    <div class="header">
-        <h2>PythonCGI</h2>
-        <ul class="nav">
-            <li class="active">
-                <a href="#">Script Editor</a>
-            </li>
-            <li>
-                <a href="./cron.html">Cron Editor</a>
-            </li>
-            <li>
-                <a href="./logs.html">Log Viewer</a>
-            </li>
-            <li>
-                <a href="./healthcheck.html">Health Check</a>
-            </li>
-            <li>
-                <a href="./about.html">About</a>
-            </li>
-        </ul>
+<body class="app">
+    <div class="split">
+        <div class="side">
+            <form id="new">
+                <input id="newName" placeholder="new_script.py" aria-label="Name of the new script" required autocomplete="off" spellcheck="false">
+                <button class="primary">New</button>
+            </form>
+            <ul id="files"></ul>
+            <button type="button" id="refresh">Refresh list</button>
+        </div>
+        <main class="main">
+            <p class="empty" id="empty">Pick a script to edit, or type a name and press New. The switch next to a script turns its URL on or off.</p>
+            <div id="open" class="main" style="flex: 1; min-height: 0; padding: 0" hidden>
+                <div class="row">
+                    <h1 id="name"></h1>
+                    <span class="note" id="state" role="status"></span>
+                    <button type="button" class="primary push" id="save" title="Ctrl+S">Save</button>
+                </div>
+                <div class="url"><a id="url" target="_blank"></a> <span class="note" id="offNote">is off. Turn it on with the switch in the list.</span></div>
+                <div class="code" id="code">
+                    <div class="gutter" id="gutter" aria-hidden="true"></div>
+                    <pre class="text" id="colours" aria-hidden="true"></pre>
+                    <textarea id="text" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Script" aria-describedby="keys"></textarea>
+                </div>
+                <p class="note" id="keys">Ctrl+S saves, Ctrl+/ comments lines out, Tab and Shift+Tab indent. To leave the editor by keyboard, press Esc and then Tab.</p>
+                <form class="row" id="codeForm">
+                    <label for="newCode"><b>Security code</b> <span id="codeState"></span></label>
+                    <input id="newCode" size="34" autocomplete="off" spellcheck="false">
+                    <button type="button" id="generate">Generate</button>
+                    <button type="button" id="copy">Copy</button>
+                    <button>Set code</button>
+                    <button type="button" class="danger" id="removeCode">Remove code</button>
+                </form>
+            </div>
+        </main>
     </div>
-    <div class="left-col">
-        Loading file list...
-    </div>
-    <div class="main">
-        <div class="select"><h1>Select a file</h1></div>
-    </div>
+    <script>
+let files = [], current = "", saved = "", isProtected = false;
+const text = $("#text");
+
+const isDirty = () => current && text.value != saved;
+async function mayLeave() {
+    return !isDirty() || ask(`${current} has unsaved changes. Discard them?`, "Discard changes");
+}
+addEventListener("beforeunload", (event) => { if (isDirty()) event.preventDefault(); });
+
+async function loadFiles() {
+    files = JSON.parse(await api("getfiles.py?type=scripts"));
+    $("#files").replaceChildren(...files.map((file) => h("li", null,
+        h("button", { type: "button", onclick: run(() => openFile(file.name)), ...(file.name == current && { "aria-current": "true" }) }, file.name),
+        h("button", { type: "button", role: "switch", "aria-checked": String(file.executable), "aria-label": `${file.name} enabled`,
+            title: file.executable ? "Turn off" : "Turn on", onclick: run(() => toggle(file)) }))));
+    const open = files.find((file) => file.name == current);
+    $("#offNote").hidden = !open || open.executable;
+}
+async function toggle(file) {
+    await api("setfile.py", { filename: file.name, action: file.executable ? "disable" : "enable" });
+    await loadFiles();
+    // The list was rebuilt, so put the keyboard back where it was
+    $("#files").children[files.findIndex((other) => other.name == file.name)]?.lastChild.focus();
+    toast(`${file.name} is ${file.executable ? "off" : "on"}`);
+}
+
+let opening;
+async function openFile(name) {
+    if (!await mayLeave()) return;
+    opening = name;
+    const query = "?" + new URLSearchParams({ filename: name });
+    const [content, code] = await Promise.all([api("getfile.py" + query), api("setcode.py" + query)]);
+    if (opening != name) return;  // another script was picked meanwhile
+    current = name;
+    text.value = content;
+    saved = text.value;
+    $("#empty").hidden = true;
+    $("#open").hidden = false;
+    $("#name").textContent = name;
+    $("#url").href = "cgi-bin/scripts/" + encodeURIComponent(name);
+    $("#url").textContent = $("#url").href;
+    $("#code").scrollTo(0, 0);
+    text.setSelectionRange(0, 0);
+    draw();
+    showCode(JSON.parse(code).protected, "");
+    await loadFiles();
+}
+async function save() {
+    const name = current, content = text.value;
+    await api("savefile.py", { filename: name, content });
+    if (name == current) {
+        saved = content;
+        showState();
+    }
+    toast(`${name} saved`);
+}
+function showState() {
+    $("#state").textContent = isDirty() ? "Unsaved changes" : "";
+}
+function draw() {
+    $("#colours").innerHTML = highlight(text.value) + "\n";
+    $("#gutter").textContent = lineNumbers(text.value);
+    showState();
+}
+
+// execCommand keeps the browser's own undo history working
+function insert(string) {
+    document.execCommand(string ? "insertText" : "delete", false, string);
+}
+function editLines(change) {
+    const { value, selectionStart: start, selectionEnd: end } = text;
+    const from = start && value.lastIndexOf("\n", start - 1) + 1;
+    const last = end > start && value[end - 1] == "\n" ? end - 1 : end;
+    const to = (value + "\n").indexOf("\n", last);
+    const before = value.slice(from, to), after = change(before.split("\n")).join("\n");
+    if (after == before) return;
+    text.setSelectionRange(from, to);
+    insert(after);
+    if (start == end) {
+        const caret = Math.max(from, start + after.length - before.length);
+        text.setSelectionRange(caret, caret);
+    } else {
+        text.setSelectionRange(from, from + after.length);
+    }
+}
+function toggleComments(lines) {
+    const used = lines.filter((line) => line.trim());
+    return used.every((line) => /^\s*#/.test(line))
+        ? lines.map((line) => line.replace(/^(\s*)# ?/, "$1"))
+        : lines.map((line) => line.trim() ? line.replace(/^\s*/, "$&# ") : line);
+}
+let leaving = false;
+text.addEventListener("keydown", (event) => {
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (event.isComposing) return;
+    if (event.key == "Tab" && !ctrl && !leaving) {
+        event.preventDefault();
+        if (event.shiftKey) {
+            editLines((lines) => lines.map((line) => line.replace(/^(\t| {1,4})/, "")));
+        } else if (text.value.slice(text.selectionStart, text.selectionEnd).includes("\n")) {
+            editLines((lines) => lines.map((line) => line && "    " + line));
+        } else {
+            insert("    ");
+        }
+    } else if (event.key == "Enter" && !ctrl) {
+        event.preventDefault();
+        const line = text.value.slice(0, text.selectionStart).split("\n").pop();
+        insert("\n" + line.match(/^\s*/)[0] + (/:\s*(#.*)?$/.test(line) ? "    " : ""));
+    } else if (event.key == "/" && ctrl) {
+        event.preventDefault();
+        editLines(toggleComments);
+    }
+    if (event.key != "Shift") leaving = event.key == "Escape";
+});
+text.addEventListener("input", draw);
+addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() == "s" && current) {
+        event.preventDefault();
+        run(save)();
+    }
+});
+
+// Only a hash is stored, so a code can be shown and copied only until the script is left
+function showCode(on, code) {
+    isProtected = on;
+    $("#codeState").textContent = on ? "is on" : "is off";
+    $("#newCode").value = code;
+    $("#newCode").placeholder = on ? "Saved code cannot be shown again" : "Anyone can run this script";
+    $("#generate").textContent = on ? "Regenerate" : "Generate";
+    $("#copy").disabled = !code;
+    $("#removeCode").hidden = !on;
+}
+async function setCode(code) {
+    const name = current;
+    const answer = JSON.parse(await api("setcode.py", { filename: name, code }));
+    if (!answer.success) throw new Error(answer.error);
+    if (name == current) showCode(answer.protected, code);
+    toast(code ? "Security code set. Copy it now, it cannot be shown again." : "Security code removed");
+}
+$("#newCode").addEventListener("input", (event) => $("#copy").disabled = !event.target.value);
+$("#generate").onclick = run(async () => {
+    if (isProtected && !await ask("Replace the security code? The old one stops working at once.", "Replace code")) return;
+    await setCode(Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join(""));
+});
+$("#copy").onclick = run(() => copy($("#newCode").value));
+$("#codeForm").onsubmit = run(async (event) => {
+    event.preventDefault();
+    if (!$("#newCode").value) throw new Error("Type a code first, or press Generate");
+    await setCode($("#newCode").value);
+});
+$("#removeCode").onclick = run(async () => {
+    if (await ask("Remove the security code? Anyone will be able to run this script.", "Remove code")) await setCode("");
+});
+
+$("#new").onsubmit = run(async (event) => {
+    event.preventDefault();
+    // Names that also work when the scripts folder is on Windows
+    let name = $("#newName").value.trim().replace(/[\/?<>\\:*|"\x00-\x1f\x80-\x9f]/g, "_").replace(/^\.+/, "_").slice(0, 200);
+    if (!name.endsWith(".py")) name += ".py";
+    if (/^(con|prn|aux|nul|com\d|lpt\d)\./i.test(name)) name = "_" + name;
+    const answer = JSON.parse(await api("newfile.py", { filename: name }));
+    if (!answer.success) throw new Error(answer.error);
+    $("#newName").value = "";
+    await loadFiles();
+    await openFile(name);
+});
+$("#save").onclick = run(save);
+$("#refresh").onclick = run(loadFiles);
+document.addEventListener("DOMContentLoaded", run(loadFiles));
+    </script>
 </body>
 </html>

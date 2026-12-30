@@ -1,479 +1,189 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="Cache-Control" content="no-cache">
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cron Editor - PythonCGI</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="session.js"></script>
-    <script src="https://code.jquery.com/ui/1.14.1/jquery-ui.js"></script>
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css">
-    <script>
-        $(document).ready(function() {
-            $( "input[type=checkbox]" ).on( "click", checkBasic );
-            // Get initial data
-            // Cron Jobs
-            loadCronJobs();
-            $( function() {
-                $( "#dialog-confirm" ).dialog({
-                    autoOpen: false,
-                    resizable: false,
-                    height: "auto",
-                    width: 400,
-                    modal: true,
-                    buttons: {
-                        "Create New": function() {
-                        $( this ).dialog( "close" );
-                        saveJob("");
-                        },
-                        "Edit Selected": function() {
-                        $( this ).dialog( "close" );
-                        saveJob($("#jobID").val());
-                        },
-                        Cancel: function() {
-                        $( this ).dialog( "close" );
-                        }
-                    }
-                });
-            } );
-            //$( "#dialog-confirm" ).dialog("close");
-            // Scripts for cron jobs
-            $.ajax({
-                url: 'cgi-bin/getfiles.py?type=scripts',
-                method: 'GET',
-                dataType: 'json',
-                success: function(data) {
-                    console.log('Scripts data:', data);
-                    if (data && data.length > 0) {
-                        data.forEach(function(script) {
-                            if(script.executable) {
-                                script.path = 'cgi-bin/scripts/' + script.name;
-                                const option = `<option value="${script.path}">${script.name.replace(/\.py$/, '')}</option>`;
-                                $('#script').append(option);
-                            }
-                        });
-                    }
-                },
-                error: function(err) {
-                    console.error('Error fetching scripts:', err);
-                }
-            });
-            console.log("Ready");
-        });
-        function checkBasic(selection) {
-            if ( selection == "custom" ) {
-                // Show custom fields
-                $(".custom").css("display", "block");
-                $(".basic").hide();
-            } else {
-                // Hide custom fields
-                $(".custom").hide();
-                $(".basic").css("display", "block");
-            }
-        }
-        function loadCronJobs() {
-            // Load existing cron jobs via AJAX
-            $.ajax({
-                url: 'cgi-bin/getcron.py',
-                method: 'GET',
-                dataType: 'json',
-                success: function(data) {
-                    console.log('Cron jobs data:', data);
-                    if (data && data.length > 0) {
-                        $('.no-jobs').remove();
-                        data.forEach(function(job) {
-                            var row = '';
-                            var commentObj = commentObject(job.comment);
-                            console.log("Comment object:", job.comment);
-                            if(job.enabled) {
-                                row = `<tr>
-                                    <td>Yes</td>
-                                    <td>${escapeHtml(job.schedule)}</td>
-                                    <td>${escapeHtml(job.command)}</td>
-                                    <td>${escapeHtml(commentObj["comment"])}</td>
-                                    <td>${escapeHtml(commentObj["created"])}</td>
-                                    <td>${escapeHtml(commentObj["edited"])}</td>
-                                    <td>${commentObj["jobID"] ? `<button onclick="toggleJob('${escapeHtml(commentObj["jobID"])}')" class="btn primary">Disable</button> <button class="btn primary" onclick="editJob($(this).parent().parent(), '${escapeHtml(commentObj["jobID"])}')">Edit</button> <button class="btn primary" onclick="deleteJob('${escapeHtml(commentObj["jobID"])}')">Delete</button>` : 'Edit in cron.tab'}</td>
-                                </tr>`; 
-                            }
-                            else
-                            {
-                                row = `<tr>
-                                    <td>No</td>
-                                    <td>${escapeHtml(job.schedule)}</td>
-                                    <td><s>${escapeHtml(job.command)}</s></td>
-                                    <td><s>${escapeHtml(commentObj["comment"])}</s></td>
-                                    <td><s>${escapeHtml(commentObj["created"])}</s></td>
-                                    <td><s>${escapeHtml(commentObj["edited"])}</s></td>
-                                    <td>${commentObj["jobID"] ? `<button onclick="toggleJob('${escapeHtml(commentObj["jobID"])}')" class="btn primary">Enable</button> <button class="btn primary" onclick="editJob($(this).parent().parent(), '${escapeHtml(commentObj["jobID"])}')">Edit</button> <button class="btn primary" onclick="deleteJob('${escapeHtml(commentObj["jobID"])}')">Delete</button>` : 'Edit in cron.tab'}</td>
-                                </tr>`; 
-                            }                            
-                            $('#jobs').append(row);
-                        });
-                    }
-                },
-                error: function(err) {
-                    console.error('Error fetching cron jobs:', err);
-                }
-            });
-        }
-        function editJob(row, jobID) {
-            $("#editcron").trigger("reset");
-            //console.log("Edit job", row);
-            const schedule =  (row.find("td:nth-child(2)").text());
-            const command =  row.find("td:nth-child(3)").text();
-            const comment =  row.find("td:nth-child(4)").text();
-            const created =  row.find("td:nth-child(5)").text();
-            const edited =  row.find("td:nth-child(6)").text();
-            // Populate form fields
-            if (schedule.startsWith("@")) {
-                // Basic timing
-                $("input[name='timing'][value='basic']").prop("checked", true);
-                checkBasic('basic');
-                $("#basicTiming").val(schedule);
-            } else {
-                // Custom timing
-                $("input[name='timing'][value='custom']").prop("checked", true);
-                checkBasic('custom');
-                const parts = schedule.split(" ");
-                $("#minute").val(parts[0]);
-                $("#hour").val(parts[1]);
-                $("#dayOfMonth").val(parts[2]);
-                $("#month").val(parts[3]);
-                $("#dayOfWeek").val(parts[4]);
-            }
-            // Command parsing; anything not built by buildCommand() is a custom command
-            const curlMatch = command.match(/^pycgi-get 'http:\/\/localhost:8000\/cgi-bin\/scripts\/([^'?]+)(?:\?args=([^']*))?'$/);
-            const shellMatch = command.match(/^'\/var\/www\/html\/(cgi-bin\/scripts\/[^']+)'(?: (.*))?$/);
-            if (curlMatch) {
-                $("#method").val("curl");
-                $("#script").val("cgi-bin/scripts/" + decodeURIComponent(curlMatch[1]));
-                $("#arguments").val(decodeURIComponent(curlMatch[2] || ""));
-            } else if (shellMatch) {
-                $("#method").val("shell");
-                $("#script").val(shellMatch[1]);
-                $("#arguments").val(shellMatch[2] || "");
-            } else {
-                $("#method").val("custom");
-                $("#arguments").val(command);
-            }
-            checkMethod();
-            $("#comment").val(comment);
-            $("#created").val(created);
-            $("#edited").val(edited);
-            $("#jobID").val(jobID);
-        }
-        function toggleJob(jobID) { 
-            $.ajax({
-                url: 'cgi-bin/togglecron.py',
-                method: 'POST',
-                data: {
-                    jobID: jobID
-                },
-                success: function(response) {
-                    console.log('Toggle response:', response);
-                    // Reload cron jobs
-                    $('#jobs tr:not(:first)').remove(); // Clear existing rows except header
-                    loadCronJobs();
-                },
-                error: function(err) {
-                    console.error('Error toggling cron job:', err);
-                }
-            });
-        }
-        function deleteJob(jobID) {
-            $.ajax({
-                url: 'cgi-bin/deletecron.py',
-                method: 'POST',
-                data: {
-                    jobID: jobID
-                },
-                success: function(response) {
-                    console.log('Delete response:', response);
-                    // Reload cron jobs
-                    $('#jobs tr:not(:first)').remove(); // Clear existing rows except header
-                    loadCronJobs();
-                },
-                error: function(err) {
-                    console.error('Error deleting cron job:', err);
-                }
-            });
-        }
-        const commentObject = (text) => {
-            if (typeof text !== 'string' || text.length === 0) {
-                return false;
-            }
-            try {
-                return JSON.parse(text);
-            } catch (e) {
-                return {"comment": text, "created": "", "edited": ""};
-            }
-        };
-        function presave() {
-            if($("#jobID").val().length > 0) {
-                $( "#dialog-confirm" ).dialog("open");
-            }
-            else
-            {
-                saveJob("");
-            }
-        }
-        function checkMethod() {
-            $("#script").prop("disabled", $("#method").val() == "custom");
-        }
-        // encodeURIComponent leaves ' alone, which would end the shell quoting
-        const urlArg = (text) => encodeURIComponent(text).replace(/'/g, "%27");
-        function buildCommand() {
-            const method = $("#method").val();
-            const args = $("#arguments").val().trim();
-            if (method == "custom") {
-                return args;
-            }
-            const script = $("#script").val();
-            if (!script) {
-                return "";
-            }
-            if (method == "shell") {
-                // Cron starts in the home directory, so the path must be absolute
-                return "'/var/www/html/" + script.replace(/'/g, "'\\''") + "'" + (args ? " " + args : "");
-            }
-            // Runs inside the container, so always port 8000. pycgi-get gets past security codes.
-            return "pycgi-get 'http://localhost:8000/cgi-bin/scripts/" +
-                urlArg(script.replace("cgi-bin/scripts/", "")) + (args ? "?args=" + urlArg(args) : "") + "'";
-        }
-        function saveJob(jobID) {
-            const schedule =  ($("input[name='timing'][value='basic']").prop("checked") ? $("#basicTiming").val() : 
-                $("#minute").val() + " " + 
-                $("#hour").val() + " " + 
-                $("#dayOfMonth").val() + " " + 
-                $("#month").val() + " " + 
-                $("#dayOfWeek").val());
-            const command = buildCommand();
-            const comment =  $("#comment").val();
-
-            console.log("Saving job:", {
-                jobID: jobID,
-                schedule: schedule,
-                command: command,
-                comment: comment
-            });
-            $.ajax({
-                url: 'cgi-bin/savecron.py',
-                method: 'POST',
-                data: {
-                    jobID: jobID,
-                    schedule: schedule,
-                    command: command,
-                    comment: comment
-                },
-                success: function(response) {
-                    console.log('Save response:', response);
-                    if (response.startsWith("Error")) {
-                        alert(response);
-                        return;
-                    }
-                    // Reload cron jobs
-                    $('#jobs tr:not(:first)').remove(); // Clear existing rows except header
-                    loadCronJobs();
-                    $("#editcron").trigger("reset");
-                },
-                error: function(err) {
-                    console.error('Error saving cron job:', err);
-                } 
-            });
-        }
-    </script>
-
-    <style>
-table {
-    margin-left:auto;
-    margin-right: auto;
-}
-th, td {
-    padding: 8px;
-}
-th {
-    background-color: #f2f2f2;
-    text-align: left;
-}
-.btn.primary {
-    background-color: #4CAF50;
-    color: white;
-    padding: 5px 10px;
-    border: none;
-    border-radius: 3px;
-    cursor: pointer;
-}
-.custom {
-    display: none;
-}
-.header {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 40px;
-    background-color: #333;
-    color: white;
-    display: flex;
-    align-items: left;
-    padding: 0 20px;
-    box-sizing: border-box;
-    z-index: 100;
-}
-.nav {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-}
-.nav li {
-    display: inline-block;
-    position: relative;
-    margin-top: 15px;
-    margin-left: -10px;
-    background-color: rgb(43, 78, 145);
-    border-radius: 10px 10px 0 0;
-    z-index: 101;
-}
-.nav li a {
-    display: block;
-    color: white;
-    text-align: center;
-    padding: 2px 16px 0px 16px;
-    text-decoration: none;
-    font-size: 18px;
-}
-.active {
-    background-color: cornflowerblue !important;
-    border-radius: 10px 10px 0 0;
-    z-index: 105 !important;
-    font-weight: bold;
-}
-.nav li:hover {
-    background-color: #111;
-    border-radius: 10px 10px 0 0;
-}
-.header h2 {
-    padding-top: 4px;
-    margin: 0;
-    margin-right: 155px;
-}
-    </style>
+    <link rel="stylesheet" href="ui.css">
+    <script src="ui.js"></script>
 </head>
 <body>
-    <div class="header">
-        <h2>PythonCGI</h2>
-        <ul class="nav">
-            <li>
-                <a href="./">Script Editor</a>
-            </li>
-            <li class="active">
-                <a href="#">Cron Editor</a>
-            </li>
-            <li>
-                <a href="./logs.html">Log Viewer</a>
-            </li>
-            <li>
-                <a href="./healthcheck.html">Health Check</a>
-            </li>
-            <li>
-                <a href="./about.html">About</a>
-            </li>
-        </ul>
-    </div>
-    <div style="height: 60px;"></div>
-    <h2>Create Cron Job</h2>
-    <form id="editcron">
-        <fieldset>
-            <legend>Cron Job Details</legend>
-            <fieldset style="border: 1px solid #ccc; padding: 10px;">
-                <legend>Timing</legend>
-                <div style="display: inline-block;">
-                    Basic <input type="radio" name="timing" value="basic" onclick="checkBasic('basic')" checked="checked" /> Custom <input type="radio" name="timing" value="custom" onclick="checkBasic('custom')" />
-                </div>
-                <div style="display: inline-block; padding-left: 40px;">
-                    <span class="basic">
-                        <select id="basicTiming">
-                            <option value="">--Select--</option>
-                            <option value="@hourly">Hourly</option>
-                            <option value="@daily">Midnight / Daily</option>
-                            <option value="@weekly">Weekly</option>
-                            <option value="@monthly">Monthly</option>
-                            <option value="@yearly">Annually/Yearly</option>
-                            <option value="@reboot">At boot</option>
-                        </select>
-                    </span>
-                    <span class="custom">
-                        <label for="minute">Minute:</label>
-                        <input type="text" id="minute" size="3" />
-                        <label for="hour">Hour:</label>
-                        <input type="text" id="hour" size="3" />
-                        <label for="dayOfMonth">Day of Month:</label>
-                        <input type="text" id="dayOfMonth" size="3" />
-                        <label for="month">Month:</label>
-                        <input type="text" id="month" size="3" />
-                        <label for="dayOfWeek">Day of Week:</label>
-                        <input type="text" id="dayOfWeek" size="3" />
-                        <span style="padding-left: 20px;">Crontab syntax help: <a href="https://crontab.guru/" target="_blank">crontab.guru</a></span>
-                    </span>
-                </div>
-            </fieldset>
-            <br />
-            <div>
-                <label for="method">Method:</label>
-                    <select id="method" onchange="checkMethod()">
-                        <option value="shell">Shell</option>
-                        <option value="curl">Webserver</option>
-                        <option value="custom">Custom command (type it under Arguments)</option>
-                    </select>
-                </label>
-                <br /><br />
-                <label for="script">Script:</label>
-                <select id="script">
-                    
+    <main class="main">
+        <div class="row">
+            <h1>Cron jobs</h1>
+            <button type="button" class="primary push" id="add">New job</button>
+        </div>
+        <p class="empty" id="empty" hidden>No cron jobs yet. Press New job to run a script on a schedule.</p>
+        <div class="scroll" id="jobsArea" hidden>
+            <table>
+                <thead><tr><th>Enabled</th><th>Schedule</th><th>Command</th><th>Dates</th><th>Actions</th></tr></thead>
+                <tbody id="jobs"></tbody>
+            </table>
+        </div>
+    </main>
+    <dialog id="editor" aria-labelledby="editorTitle">
+        <form id="job">
+            <h2 id="editorTitle"></h2>
+            <label class="field">Schedule
+                <select id="basic" required>
+                    <option value="">Choose when to run</option>
+                    <option value="@hourly">Every hour</option>
+                    <option value="@daily">Every day at midnight</option>
+                    <option value="@weekly">Every week, Sunday at midnight</option>
+                    <option value="@monthly">Every month, on the 1st at midnight</option>
+                    <option value="@yearly">Every year, on 1 January at midnight</option>
+                    <option value="@reboot">When the container starts</option>
+                    <option value="custom">Custom</option>
                 </select>
-                <br /><br />
-                <label for="arguments">Arguments:</label>
-                <input type="text" id="arguments" style="width:400px;" />
+            </label>
+            <div id="custom">
+                <div class="times">
+                    <label class="field">Minute <input name="time" autocomplete="off"></label>
+                    <label class="field">Hour <input name="time" autocomplete="off"></label>
+                    <label class="field">Day of month <input name="time" autocomplete="off"></label>
+                    <label class="field">Month <input name="time" autocomplete="off"></label>
+                    <label class="field">Day of week <input name="time" autocomplete="off"></label>
+                </div>
+                <p class="note">* means every, */5 every fifth, 1-5 a range, 1,15 a list. Sunday is 0.</p>
             </div>
-            <br />
-            <div>
-                <label for="comment">Comment:</label>
-                <input type="text" id="comment" style="width:400px;" />
+            <label class="field">Method
+                <select id="method">
+                    <option value="shell">Shell: run the script directly</option>
+                    <option value="web">Webserver: request the script's URL</option>
+                    <option value="custom">Custom command</option>
+                </select>
+            </label>
+            <label class="field" id="scriptField">Script <select id="script" required></select></label>
+            <label class="field"><span id="argsLabel"></span> <input id="args" autocomplete="off" spellcheck="false"></label>
+            <label class="field">Comment <input id="comment" autocomplete="off"></label>
+            <p class="error" id="problem" role="alert"></p>
+            <div class="row">
+                <button class="primary" id="saveJob"></button>
+                <button type="button" id="saveCopy">Save as new job</button>
+                <button type="button" id="cancel">Cancel</button>
             </div>
-            <br />
-            <div>
-                <label for="comment">Created:</label>
-                <input type="text" id="created" disabled />
-                <label for="comment">Edited:</label>
-                <input type="text" id="edited" disabled />
-            </div>
-            <br />
-            <input type="hidden" id="jobID" value="" />
-            <button type="reset" class="btn primary" onclick="checkBasic('basic'); $('#jobID').val(''); $('#script').prop('disabled', false)">Reset</button> <button type="button" class="btn primary" onclick="presave()">Save Cron Job</button>
-        </fieldset>
-    </form>
-    <hr />
-    <h2>Existing Cron Jobs</h2>
-    <table id="jobs">
-        <tr>
-            <th>Enabled</th>
-            <th>Schedule</th>
-            <th>Command</th>
-            <th>Comment</th>
-            <th>Created</th>
-            <th>Edited</th>
-            <th style="background-color: white;"></th>
-        </tr>
-        <tr class="no-jobs">
-            <th colspan="4" style="text-align: center;">No cron jobs found.</th>
-        </tr>
-    </table>
-    <div id="dialog-confirm" title="Create New Job?">
-        <p><span style="float:left; margin:12px 12px 20px 0;"></span>Do you wish to create a new cron job, or edit the job you selected?</p>
-    </div>
+        </form>
+    </dialog>
+    <script>
+const times = [...document.getElementsByName("time")];
+let editing = "";
+
+function details(comment) {
+    try {
+        const info = JSON.parse(comment);
+        if (info && typeof info == "object") return info;
+    } catch {}
+    return { comment };
+}
+async function loadJobs() {
+    const jobs = JSON.parse(await api("getcron.py"));
+    $("#empty").hidden = jobs.length > 0;
+    $("#jobsArea").hidden = !jobs.length;
+    $("#jobs").replaceChildren(...jobs.map((job) => {
+        const info = details(job.comment), name = info.comment || job.command;
+        const basic = $("#basic").querySelector(`option[value="${CSS.escape(job.schedule)}"]`);
+        return h("tr", { className: job.enabled ? "" : "off" },
+            h("td", null, info.jobID
+                ? h("button", { type: "button", role: "switch", "aria-checked": String(job.enabled), "aria-label": `Enabled: ${name}`,
+                    onclick: run(async () => {
+                        await api("togglecron.py", { jobID: info.jobID });
+                        await loadJobs();
+                        toast(`Job is ${job.enabled ? "off" : "on"}`);
+                    }) })
+                : job.enabled ? "Yes" : "No"),
+            h("td", { className: "when" }, basic ? basic.textContent : h("code", null, job.schedule)),
+            h("td", null, info.comment ? h("div", null, info.comment) : "", h("code", null, job.command)),
+            h("td", { className: "dates" }, info.created ? `Created ${info.created}` : "", info.edited ? h("div", null, `Edited ${info.edited}`) : ""),
+            h("td", null, info.jobID
+                ? h("div", { className: "row" },
+                    h("button", { type: "button", "aria-label": `Edit ${name}`, onclick: run(() => openEditor(job, info)) }, "Edit"),
+                    h("button", { type: "button", className: "danger", "aria-label": `Delete ${name}`, onclick: run(async () => {
+                        if (!await ask(`Delete this job? ${name}`, "Delete job")) return;
+                        await api("deletecron.py", { jobID: info.jobID });
+                        await loadJobs();
+                        toast("Job deleted");
+                    }) }, "Delete"))
+                : "Edit in cron.tab"));
+    }));
+}
+
+// encodeURIComponent leaves ' alone, which would end the shell quoting
+const urlArg = (text) => encodeURIComponent(text).replace(/'/g, "%27");
+function buildCommand() {
+    const args = $("#args").value.trim(), script = $("#script").value;
+    if ($("#method").value == "custom") return args;
+    if ($("#method").value == "shell") {
+        // Cron starts in the home directory, so the path must be absolute
+        return `'/var/www/html/cgi-bin/scripts/${script.replace(/'/g, "'\\''")}'` + (args && " " + args);
+    }
+    // Runs inside the container, so always port 8000. pycgi-get gets past security codes.
+    return `pycgi-get 'http://localhost:8000/cgi-bin/scripts/${urlArg(script)}${args && "?args=" + urlArg(args)}'`;
+}
+// Anything not built by buildCommand() is a custom command
+function parseCommand(command) {
+    const web = command.match(/^pycgi-get 'http:\/\/localhost:8000\/cgi-bin\/scripts\/([^'?]+)(?:\?args=([^']*))?'$/);
+    if (web) return ["web", decodeURIComponent(web[1]), decodeURIComponent(web[2] || "")];
+    const shell = command.match(/^'\/var\/www\/html\/cgi-bin\/scripts\/([^']+)'(?: (.*))?$/);
+    if (shell) return ["shell", shell[1], shell[2] || ""];
+    return ["custom", "", command];
+}
+
+function showFields() {
+    const custom = $("#basic").value == "custom", command = $("#method").value == "custom";
+    $("#custom").hidden = !custom;
+    times.forEach((box) => box.required = custom);
+    $("#scriptField").hidden = command;
+    $("#script").required = !command;
+    $("#argsLabel").textContent = command ? "Command" : "Arguments (optional)";
+    $("#args").required = command;
+}
+async function openEditor(job, info) {
+    const files = JSON.parse(await api("getfiles.py?type=scripts"));
+    const [method, script, args] = job ? parseCommand(job.command) : ["shell", "", ""];
+    const names = files.filter((file) => file.executable || file.name == script).map((file) => file.name);
+    if (script && !names.includes(script)) names.push(script);
+    $("#job").reset();
+    $("#script").replaceChildren(h("option", { value: "" }, names.length ? "Choose a script" : "No enabled scripts"),
+        ...names.map((name) => h("option", { value: name }, name)));
+    editing = job ? info.jobID : "";
+    if (job) {
+        $("#basic").value = job.schedule;
+        if (!$("#basic").value) {
+            $("#basic").value = "custom";
+            job.schedule.split(" ").forEach((part, i) => times[i].value = part);
+        }
+        $("#comment").value = info.comment || "";
+    }
+    $("#method").value = method;
+    $("#script").value = script;
+    $("#args").value = args;
+    $("#editorTitle").textContent = job ? "Edit job" : "New job";
+    $("#saveJob").textContent = job ? "Save changes" : "Create job";
+    $("#saveCopy").hidden = !job;
+    $("#problem").textContent = "";
+    showFields();
+    $("#editor").showModal();
+}
+async function saveJob(jobID) {
+    if (!$("#job").reportValidity()) return;
+    const schedule = $("#basic").value == "custom" ? times.map((box) => box.value.trim()).join(" ") : $("#basic").value;
+    try {
+        await api("savecron.py", { jobID, schedule, command: buildCommand(), comment: $("#comment").value });
+    } catch (error) {
+        $("#problem").textContent = error.message;  // a toast would be behind the dialog
+        return;
+    }
+    $("#editor").close();
+    await loadJobs();
+    toast(jobID ? "Job saved" : "Job created");
+}
+$("#basic").onchange = $("#method").onchange = showFields;
+$("#job").onsubmit = run((event) => { event.preventDefault(); return saveJob(editing); });
+$("#saveCopy").onclick = run(() => saveJob(""));
+$("#cancel").onclick = () => $("#editor").close();
+$("#add").onclick = run(() => openEditor());
+document.addEventListener("DOMContentLoaded", run(loadJobs));
+    </script>
 </body>
 </html>

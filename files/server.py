@@ -781,6 +781,8 @@ class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(fs[6]))
             self.send_header("Last-Modified",
                 self.date_time_string(fs.st_mtime))
+            # Pages must not run with a script cached from an older version
+            self.send_header("Cache-Control", "no-cache")
             self.end_headers()
             return f
         except:

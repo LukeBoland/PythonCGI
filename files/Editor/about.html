@@ -2,287 +2,83 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Cache-Control" content="no-cache">
-    <title>Welcome to PythonCGI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>About - PythonCGI</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/languages/python.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="session.js"></script>
-
-    <style>
-.main {
-    position: absolute;
-    left: 0px;
-    top: 40px;
-    right: 0;
-    padding: 20px;
-    background-color: #d1d1d1;
-}
-.main div h3 {
-    color: white;
-}
-.header {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 40px;
-    background-color: #333;
-    color: white;
-    display: flex;
-    align-items: left;
-    padding: 0 20px;
-    box-sizing: border-box;
-    z-index: 100;
-}
-.nav {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-}
-.nav li {
-    display: inline-block;
-    position: relative;
-    margin-top: 15px;
-    margin-left: -10px;
-    background-color: rgb(43, 78, 145);
-    border-radius: 10px 10px 0 0;
-    z-index: 101;
-}
-.nav li a {
-    display: block;
-    color: white;
-    text-align: center;
-    padding: 2px 16px 0px 16px;
-    text-decoration: none;
-    font-size: 18px;
-}
-.active {
-    background-color: cornflowerblue !important;
-    border-radius: 10px 10px 0 0;
-    z-index: 105 !important;
-    font-weight: bold;
-}
-.nav li:hover {
-    background-color: #111;
-    border-radius: 10px 10px 0 0;
-}
-.header h2 {
-    padding-top: 4px;
-    margin: 0;
-    margin-right: 155px;
-}
-code {
-    color: #111;
-    background-color: #f4f4f4;
-    
-    font-family: Consolas, monospace;
-    /*line-height: 1.4;
-    padding: 2px 4px;*/
-    padding: 0px !important;
-    margin: 0px !important;
-    margin-bottom: -15px !important;
-    counter-increment: line;
-}
-pre {
-    background-color: #f4f4f4;
-    padding: 10px;
-    border-radius: 4px;
-    overflow-x: auto;
-    border: #111 1px solid;
-    display: block;
-    width: 800px;
-    counter-reset: line;
-}
-code:before{
-    content: counter(line) ": ";
-    width: 30px;
-    display: inline-block;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-}
-ol li {
-    cursor: pointer;
-    line-height: 1.8em;
-    float: left;
-    clear: both;
-}
-pre div {
-    float: right;
-    font-size: 12px;
-    background-color: #ccc;
-    padding: 2px 6px;
-    border: 1px solid #999;
-    border-radius: 4px;
-    cursor: pointer;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-}
-pre div:hover {
-    background-color: #bbb;
-}
-    </style>
-    <script>
-$(document).ready(function() {
-    console.log("Document is ready!");
-    $( "ol li" ).each(function() {
-        var eg = $(this).data("eg");
-        var line = $(this).data("line");
-        $(this).hover(
-            function() {
-                // Mouse enter
-                $("#eg" + eg + " code").each(function() {
-                    var codeLine = $(this).text();
-                    var codeLineNum = $(this).index();
-                    if (line.toString().includes("-")) {
-                        // Range of lines
-                        var parts = line.toString().split("-");
-                        var startLine = parseInt(parts[0]);
-                        var endLine = parseInt(parts[1]);
-                        if (codeLineNum >= startLine && codeLineNum <= endLine) {
-                            $(this).css("background-color", "yellow");
-                        }
-                    } else
-                    if (codeLineNum == line) {
-                        $(this).css("background-color", "yellow");
-                    }
-                });
-                $(this).css("background-color", "yellow");
-            },
-            function() {
-                // Mouse leave
-                $("#eg" + eg + " code").each(function() {
-                    var codeLine = $(this).text();
-                    var codeLineNum = $(this).index();
-                    if (line.toString().includes("-")) {
-                        // Range of lines
-                        var parts = line.toString().split("-");
-                        var startLine = parseInt(parts[0]);
-                        var endLine = parseInt(parts[1]);
-                        if (codeLineNum >= startLine && codeLineNum <= endLine) {
-                            $(this).css("background-color", "");
-                        }
-                    } else
-                    if (codeLineNum == line) {
-                        $(this).css("background-color", "");
-                    }
-                });
-                $(this).css("background-color", "");
-            }
-        );
-    });
-
-});
-    </script>
+    <link rel="stylesheet" href="ui.css">
+    <script src="ui.js"></script>
 </head>
-<body onload="hljs.highlightAll();">
-    <div class="header">
-        <h2>PythonCGI</h2>
-        <ul class="nav">
-            <li>
-                <a href="./index.html">Script Editor</a>
-            </li>
-            <li>
-                <a href="./cron.html">Cron Editor</a>
-            </li>
-            <li>
-                <a href="./logs.html">Log Viewer</a>
-            </li>
-            <li>
-                <a href="./healthcheck.html">Health Check</a>
-            </li>
-            <li class="active">
-                <a href="#">About</a>
-            </li>
-        </ul>
-    </div>
-    <div class="main">
-        <h3>About PythonCGI</h3>
-        <p>PythonCGI is a web-based interface for managing and executing Python CGI scripts. It provides an easy-to-use environment for editing scripts, scheduling tasks, viewing logs, and monitoring the health of your CGI applications.</p>
-        <h3>Features</h3>
-        <ul>
+<body class="app">
+    <div class="split">
+        <nav class="side" aria-label="On this page">
+            <ul>
+                <li><a href="#about-pythoncgi">About PythonCGI</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#writing-scripts">Writing Scripts</a></li>
+                <li><a href="#login">Login</a></li>
+                <li><a href="#security-codes">Security Codes</a></li>
+                <li><a href="#cron-jobs">Cron Jobs</a></li>
+                <li><a href="#updates">Updates</a></li>
+                <li><a href="#examples">Examples</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </nav>
+        <main class="main help">
+            <h1 id="about-pythoncgi">About PythonCGI</h1>
+            <p>PythonCGI is a web-based interface for managing and executing Python CGI scripts. It provides an easy-to-use environment for editing scripts, scheduling tasks, viewing logs, and monitoring the health of your CGI applications.</p>
+            <h2 id="features">Features</h2>
+            <ul>
             <li><b>Script Editor:</b> Create, edit, enable and disable your Python CGI scripts, and protect them with security codes.</li>
             <li><b>Cron Editor:</b> Schedule your scripts to run at specific intervals using a built-in cron editor. Jobs are kept when the container is recreated.</li>
             <li><b>Log Viewer:</b> View and analyze logs generated by your scripts to troubleshoot issues.</li>
             <li><b>Health Check:</b> Check that cron is running, that the crontab is valid, and which UV and Python versions are installed.</li>
-        </ul>
-        <h3>Writing Scripts</h3>
-        <p>PythonCGI uses UV to run and process Python scripts. UV manages the execution environment for these scripts, including downloading and caching dependencies. For this reason, you do not need to manually install Python packages for your CGI scripts. A script with dependencies needs internet access the first time it runs.</p>
-        <p>Scripts are stored in <i>/cgi-bin/scripts/</i>, and logs are saved in the <a href="/logs/">/logs/</a> directory. You can access and manage these files through the Script Editor and Log Viewer, respectively. Logs are checked daily, and those over 10 MB are rotated, keeping three old copies.</p>
-        <ul>
-            <li><b>Enable it first:</b> a new script is disabled. Press Enable next to its name before opening its URL.</li>
+            </ul>
+            <h2 id="writing-scripts">Writing Scripts</h2>
+            <p>PythonCGI uses UV to run and process Python scripts. UV manages the execution environment for these scripts, including downloading and caching dependencies. For this reason, you do not need to manually install Python packages for your CGI scripts. A script with dependencies needs internet access the first time it runs.</p>
+            <p>Scripts are stored in <i>/cgi-bin/scripts/</i>, and logs are saved in the <a href="/logs/">/logs/</a> directory. You can access and manage these files through the Script Editor and Log Viewer, respectively. Logs are checked daily, and those over 10 MB are rotated, keeping three old copies.</p>
+            <ul>
+            <li><b>Enable it first:</b> a new script is disabled. Turn it on with the switch next to its name before opening its URL.</li>
             <li><b>Default page:</b> <a href="/cgi-bin/scripts/">/cgi-bin/scripts/</a> runs <i>index.py</i>.</li>
             <li><b>Form data:</b> use the packages cgi and cgitb to access GET and POST vars, and for debugging. They are included with Python 3.13, which scripts use by default. A script that asks for another version from 3.13 on must list <i>legacy-cgi</i> as a dependency to use them.</li>
             <li><b>Other programs:</b> curl, wget, tar, diff, nano, Perl and apt are not included. To request web pages, use a Python package such as <i>requests</i>.</li>
             <li><b>Status codes:</b> print a header such as <i>Status: 404 Not Found</i> to change the default 200. A script that prints nothing returns 500.</li>
             <li><b>Safety:</b> your scripts share this site's address, so escape any input they print as HTML (see Example 1). They run as the user <i>pycgi</i>, not root.</li>
-        </ul>
-        <h3>Login</h3>
-        <p>The management pages and logs need a login. Set the password with <i>-e PYCGI_PASSWORD=...</i> when creating the container; otherwise one is generated on the first start and shown in the container's log. To change the password, recreate the container with a new value. You are logged out after 12 hours without use.</p>
-        <h3>Security Codes</h3>
-        <p>Your scripts do not need the login: anyone who can reach the server can run an enabled script by its URL unless it has a security code.</p>
-        <ul>
-            <li><b>Set one:</b> open the script in the Script Editor and press Generate, or type your own and press Set code. Then press Copy. Only a hash is stored, so the code cannot be shown again after you leave the page.</li>
-            <li><b>Replace or remove one:</b> press Regenerate if you lost the code; the old one stops working at once. To remove it, empty the box and press Set code.</li>
+            </ul>
+            <h2 id="login">Login</h2>
+            <p>The management pages and logs need a login. Set the password with <i>-e PYCGI_PASSWORD=...</i> when creating the container; otherwise one is generated on the first start and shown in the container's log. To change the password, recreate the container with a new value. You are logged out after 12 hours without use.</p>
+            <h2 id="security-codes">Security Codes</h2>
+            <p>Your scripts do not need the login: anyone who can reach the server can run an enabled script by its URL unless it has a security code.</p>
+            <ul>
+            <li><b>Set one:</b> open the script in the Script Editor and press Generate, or type your own and press Set code. Then press Copy. Only a hash is stored, so the code cannot be shown again after you leave the script.</li>
+            <li><b>Replace or remove one:</b> press Regenerate if you lost the code; the old one stops working at once. To remove it, press Remove code.</li>
             <li><b>Use it:</b> send it as a bearer token: <i>curl -H "Authorization: Bearer CODE" URL</i>. In a browser, enter it as the password and leave the user name empty.</li>
-        </ul>
-        <p><b>Calling a script as a webhook:</b> send the code in the Authorization header and the data in the request body. This runs Example 1 with a form field:</p>
-        <pre>curl -H "Authorization: Bearer CODE" \
+            </ul>
+            <p><b>Calling a script as a webhook:</b> send the code in the Authorization header and the data in the request body. This runs Example 1 with a form field:</p>
+            <pre class="output" tabindex="0">curl -H "Authorization: Bearer CODE" \
      -d "name=Webhook" \
      http://localhost:8000/cgi-bin/scripts/Example_1.py</pre>
-        <p>Many services send JSON instead:</p>
-        <pre>curl -H "Authorization: Bearer CODE" \
+            <p>Many services send JSON instead:</p>
+            <pre class="output" tabindex="0">curl -H "Authorization: Bearer CODE" \
      -H "Content-Type: application/json" \
      -d '{"name": "Webhook"}' \
      http://localhost:8000/cgi-bin/scripts/NAME.py</pre>
-        <p>The cgi package does not parse JSON, so read the body in your script. Read exactly the number of bytes sent, or the script will wait for more:</p>
-        <pre>import json, os, sys
+            <p>The cgi package does not parse JSON, so read the body in your script. Read exactly the number of bytes sent, or the script will wait for more:</p>
+            <pre class="output" tabindex="0">import json, os, sys
 data = json.loads(sys.stdin.buffer.read(int(os.environ["CONTENT_LENGTH"])))</pre>
-        <p>A missing or wrong code returns <i>401</i> and the script does not run. In PowerShell, put each command on one line without the backslashes.</p>
-        <h3>Cron Jobs</h3>
-        <ul>
+            <p>A missing or wrong code returns <i>401</i> and the script does not run. In PowerShell, put each command on one line without the backslashes.</p>
+            <h2 id="cron-jobs">Cron Jobs</h2>
+            <ul>
             <li><b>Shell</b> runs the script directly, with the arguments on its command line. No security code is needed.</li>
             <li><b>Webserver</b> requests the script's URL, with the arguments in the form field <i>args</i>. It gets past security codes by itself.</li>
-            <li><b>Custom command</b> runs whatever you type under Arguments.</li>
-        </ul>
-        <p>Cron discards output, so to keep it, add <i>&gt;&gt; /var/www/html/logs/myjob.log 2&gt;&amp;1</i> to the arguments of a Shell or Custom command job. The file then shows up in the Log Viewer.</p>
-        <p>Jobs are saved in <i>cgi-bin/scripts/cron.tab</i>. If you edit that file yourself, restart the container to load it, and do so before changing jobs here, because saving a job replaces the file.</p>
-        <h3>Updates</h3>
-        <p>Two folders are kept when the container is recreated, if they are mapped to a volume: <i>/var/www/html/cgi-bin/scripts</i> for your scripts, and <i>/data</i> for logs, cron jobs, the password and security codes. When the container starts from a new image, your existing scripts are never overwritten, but example scripts you deleted come back.</p>
-        <h3>Examples</h3>
-        <p><b>Example 1:</b></p>
-        <pre id="eg1"><div onclick="navigator.clipboard.writeText($('#eg1_plain').text());$( this ).fadeOut( 100 );$( this ).fadeIn( 500 );">Copy to Clipboard</div><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
-<code class="hljs language-python">import cgi</code>
-<code class="hljs language-python">import cgitb</code>
-<code class="hljs language-python">import html</code>
-<code class="hljs language-python">cgitb.enable()</code>
-<code class="hljs language-python">form = cgi.FieldStorage()</code>
-<code class="hljs language-python">name = form.getvalue("name", "World")</code>
-<code class="hljs language-python">print("Content-Type: text/html")</code>
-<code class="hljs language-python">print()</code>
-<code class="hljs language-python">print(f"&lt;html&gt;&lt;body&gt;&lt;h1&gt;Hello, {html.escape(name)}!&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;")</code>
-</pre>
-        <ol>
-            <li data-eg="1" data-line="1">Use UV to run the script</li>
-            <li data-eg="1" data-line="2">Import cgi for handling form data</li>
-            <li data-eg="1" data-line="3">Import cgitb for debugging support</li>
-            <li data-eg="1" data-line="4">Import html to make user input safe to print</li>
-            <li data-eg="1" data-line="5">Enable cgitb to display errors in the browser</li>
-            <li data-eg="1" data-line="6">Retrieve POST and GET parameters from the form data</li>
-            <li data-eg="1" data-line="7">Retrieve the 'name' parameter from the form data (works for GET and POST, defaults to "World" if not provided)</li>
-            <li data-eg="1" data-line="8">Print the necessary HTTP headers</li>
-            <li data-eg="1" data-line="9">Output a blank line to separate headers from the body</li>
-            <li data-eg="1" data-line="10">Output a simple HTML page with a personalized greeting</li>
-        </ol>
-        <div style="display:none" id="eg1_plain">#!/usr/bin/env -S uv run --script
+            <li><b>Custom command</b> runs whatever you type.</li>
+            </ul>
+            <p>Cron discards output, so to keep it, add <i>&gt;&gt; /var/www/html/logs/myjob.log 2&gt;&amp;1</i> to the arguments of a Shell or Custom command job. The file then shows up in the Log Viewer.</p>
+            <p>Jobs are saved in <i>/data/cron.tab</i>. If you edit that file yourself, restart the container to load it, and do so before changing jobs here, because saving a job replaces the file.</p>
+            <h2 id="updates">Updates</h2>
+            <p>Two folders are kept when the container is recreated, if they are mapped to a volume: <i>/var/www/html/cgi-bin/scripts</i> for your scripts, and <i>/data</i> for logs, cron jobs, the password and security codes. When the container starts from a new image, your existing scripts are never overwritten, but example scripts you deleted come back.</p>
+            <h2 id="examples">Examples</h2>
+            <h3>Example 1</h3>
+            <div class="code"><div class="gutter" aria-hidden="true"></div><pre class="text">#!/usr/bin/env -S uv run --script
 import cgi
 import cgitb
 import html
@@ -291,44 +87,22 @@ form = cgi.FieldStorage()
 name = form.getvalue("name", "World")
 print("Content-Type: text/html")
 print()
-print(f"<html><body><h1>Hello, {html.escape(name)}!</h1></body></html>")</div>
-        <br clear="both" />
-        <p><b>Example 2:</b></p>
-        <pre id="eg2"><div onclick="navigator.clipboard.writeText($('#eg2_plain').text());$( this ).fadeOut( 100 );$( this ).fadeIn( 500 );">Copy to Clipboard</div><code class="hljs language-shell">#!/usr/bin/env -S uv run --script</code>
-<code class="hljs language-python"># /// script</code>
-<code class="hljs language-python"># dependencies = [</code>
-<code class="hljs language-python">#   "youtube_transcript_api"</code>
-<code class="hljs language-python"># ]</code>
-<code class="hljs language-python"># ///</code>
-<code class="hljs language-python">from youtube_transcript_api import YouTubeTranscriptApi</code>
-<code class="hljs language-python">import cgi</code>
-<code class="hljs language-python">import cgitb</code>
-<code class="hljs language-python">cgitb.enable()</code>
-<code class="hljs language-python">form = cgi.FieldStorage()</code>
-<code class="hljs language-python">video_id = form.getvalue("v")</code>
-<code class="hljs language-python">print("Content-Type: text/plain")</code>
-<code class="hljs language-python">print()</code>
-<code class="hljs language-python">if video_id:</code>
-<code class="hljs language-python">    ytt_api = YouTubeTranscriptApi()</code>
-<code class="hljs language-python">    print(ytt_api.fetch(video_id))</code>
-<code class="hljs language-python">else:</code>
-<code class="hljs language-python">    print("Call this script with ?v=<video_id> to download the video transcript")</code>
-</pre>
-        <ol>
-            <li data-eg="2" data-line="1">Use UV to run the script</li>
-            <li data-eg="2" data-line="2-6">Specify the youtube_transcript_api dependency in the script header</li>
-            <li data-eg="2" data-line="7" value="7">Import the YouTubeTranscriptApi class from the youtube_transcript_api package</li>
-            <li data-eg="2" data-line="8">Import cgi for handling form data</li>
-            <li data-eg="2" data-line="9">Import cgitb for debugging support</li>
-            <li data-eg="2" data-line="10">Enable cgitb to display errors in the browser</li>
-            <li data-eg="2" data-line="11">Retrieve POST and GET parameters from the form data</li>
-            <li data-eg="2" data-line="12">Retrieve the 'v' parameter from the form data (video ID)</li>
-            <li data-eg="2" data-line="13">Print the necessary HTTP headers</li>
-            <li data-eg="2" data-line="14">Output a blank line to separate headers from the body</li>
-            <li data-eg="2" data-line="15-17">If a video ID is provided, fetch and print the transcript using the YouTubeTranscriptApi</li>
-            <li data-eg="2" data-line="18-19" value="18">If no video ID is provided, print a message indicating how to use the script</li>
-        </ol>
-        <div style="display:none" id="eg2_plain">#!/usr/bin/env -S uv run --script
+print(f"&lt;html&gt;&lt;body&gt;&lt;h1&gt;Hello, {html.escape(name)}!&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;")</pre></div>
+            <button type="button">Copy example</button>
+            <ol class="lines">
+                <li value="1" data-lines="1">Use UV to run the script</li>
+                <li value="2" data-lines="2">Import cgi for handling form data</li>
+                <li value="3" data-lines="3">Import cgitb for debugging support</li>
+                <li value="4" data-lines="4">Import html to make user input safe to print</li>
+                <li value="5" data-lines="5">Enable cgitb to display errors in the browser</li>
+                <li value="6" data-lines="6">Retrieve POST and GET parameters from the form data</li>
+                <li value="7" data-lines="7">Retrieve the 'name' parameter from the form data (works for GET and POST, defaults to "World" if not provided)</li>
+                <li value="8" data-lines="8">Print the necessary HTTP headers</li>
+                <li value="9" data-lines="9">Output a blank line to separate headers from the body</li>
+                <li value="10" data-lines="10">Output a simple HTML page with a personalized greeting</li>
+            </ol>
+            <h3>Example 2</h3>
+            <div class="code"><div class="gutter" aria-hidden="true"></div><pre class="text">#!/usr/bin/env -S uv run --script
 # /// script
 # dependencies = [
 #   "youtube_transcript_api"
@@ -346,10 +120,40 @@ if video_id:
     ytt_api = YouTubeTranscriptApi()
     print(ytt_api.fetch(video_id))
 else:
-    print("Call this script with ?v=&lt;video_id&gt; to download the video transcript")</div>
-        <br clear="both" />
-        <h3>Contact</h3>
-        <p>For support or inquiries, please post on <a href="https://github.com/LukeBoland/PythonCGI">GitHub</a></p>
+    print("Call this script with ?v=&lt;video_id&gt; to download the video transcript")</pre></div>
+            <button type="button">Copy example</button>
+            <ol class="lines">
+                <li value="1" data-lines="1">Use UV to run the script</li>
+                <li value="2" data-lines="2-6">Specify the youtube_transcript_api dependency in the script header</li>
+                <li value="7" data-lines="7">Import the YouTubeTranscriptApi class from the youtube_transcript_api package</li>
+                <li value="8" data-lines="8">Import cgi for handling form data</li>
+                <li value="9" data-lines="9">Import cgitb for debugging support</li>
+                <li value="10" data-lines="10">Enable cgitb to display errors in the browser</li>
+                <li value="11" data-lines="11">Retrieve POST and GET parameters from the form data</li>
+                <li value="12" data-lines="12">Retrieve the 'v' parameter from the form data (video ID)</li>
+                <li value="13" data-lines="13">Print the necessary HTTP headers</li>
+                <li value="14" data-lines="14">Output a blank line to separate headers from the body</li>
+                <li value="15" data-lines="15-17">If a video ID is provided, fetch and print the transcript using the YouTubeTranscriptApi</li>
+                <li value="18" data-lines="18-19">If no video ID is provided, print a message indicating how to use the script</li>
+            </ol>
+            <h2 id="contact">Contact</h2>
+            <p>For support or inquiries, please post on <a href="https://github.com/LukeBoland/PythonCGI">GitHub</a></p>
+        </main>
     </div>
+    <script>
+document.querySelectorAll(".help .code").forEach((box) => {
+    const [gutter, pre] = box.children, code = pre.textContent, list = box.nextElementSibling.nextElementSibling;
+    box.nextElementSibling.onclick = run(() => copy(code));
+    gutter.textContent = lineNumbers(code);
+    // Safe to split: no example has a string or comment that spans lines
+    pre.innerHTML = highlight(code).split("\n").map((line) => `<span class="line">${line}</span>`).join("");
+    // Pointing at an explanation marks its lines
+    list.querySelectorAll("li").forEach((item) => {
+        const [from, to = from] = item.dataset.lines.split("-").map(Number);
+        item.onmouseenter = item.onmouseleave = (event) =>
+            [...pre.children].slice(from - 1, to).forEach((line) => line.classList.toggle("lit", event.type == "mouseenter"));
+    });
+});
+    </script>
 </body>
 </html>
